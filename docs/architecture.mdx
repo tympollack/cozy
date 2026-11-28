@@ -52,9 +52,9 @@ The authoritative point balance is in the database. Zustand state is a client ca
 | Mechanic | Verified application behavior |
 | --- | --- |
 | Upload reward | `uploadPost` records +20 for one image or +50 for a Light and Dark pair in `point_transactions`. The external `cozy.upload_post` RPC is also documented in code as awarding points and milestone tokens. |
-| Daily space reset | `submitDailySpaceReset` awards +25 for one image or +50 for a dual-mode post once per UTC day. It also increments each joined group's `pooled_points` by the same amount on a best-effort loop. |
+| Daily space reset | `submitDailySpaceReset` awards +25 for one image or +50 for a dual-mode post. The code attempts a once-per-UTC-day guard by checking `transactions`, but the reward write goes to `point_transactions`; this repository does not establish that the guard is effective. It also increments each joined group's `pooled_points` by the same amount on a best-effort loop. |
 | Cheer | `cozy.cheer_post` is the atomic path. The app expects `personal_points` and `groups_updated` in the result. The code comments describe +1 for the post owner, +1 for the cheering user, and cascading group bonuses. |
-| Group contribution | `cozy.contribute_points` is the atomic path. The app falls back to an unscoped `contribute_points` RPC alias only when the schema-scoped procedure is missing. |
+| Group contribution | `cozy.contribute_points` is the atomic path. The app first tries the schema-scoped RPC and falls back to an unscoped alias after a `not found`-style error. |
 | Sticker purchase | `cozy.record_transaction` deducts the sticker cost atomically. Production must not use the non-atomic direct-update fallback. |
 | Porch gift | `cozy.send_porch_gift_atomic` inserts the gift and can award +2 to the sender on the first gift of the UTC day. |
 | Warm brew | The unscoped `cozy_send_warm_brew` RPC is attempted first, then the schema-scoped `cozy.cozy_send_warm_brew` RPC, then direct table updates. The product copy describes +5 for both sender and receiver. |
@@ -121,7 +121,7 @@ Schema-scoped calls use `cozy` unless noted:
 - `update_vibe_status`
 - `upload_post`
 
-Two compatibility paths intentionally retry without `.schema('cozy')` when the schema-scoped function is missing: `contribute_points` and `cozy_send_warm_brew`. New work should use schema-scoped functions rather than adding more unscoped aliases.
+The compatibility fallbacks are not symmetrical. `contribute_points` starts schema-scoped and retries the unscoped alias after a `not found`-style error. `cozy_send_warm_brew` starts unscoped, retries schema-scoped after any returned RPC error, and can then fall back to direct table updates. Treat these as legacy compatibility paths rather than strict missing-function probes. New work should use schema-scoped functions rather than adding more unscoped aliases.
 
 # HTTP route contracts
 
@@ -130,9 +130,9 @@ Two compatibility paths intentionally retry without `.schema('cozy')` when the s
 | `/auth/callback` | `GET` | Accepts `code` or `access_token` plus `refresh_token`, establishes a Supabase session, and redirects to a sanitized same-origin `next` path. |
 | `/api/auth/dev-login` | `GET` | Creates a bypass session when bypass auth is enabled. Accepts optional `email` and `next`. Returns `403` when disabled. |
 | `/api/health` | `GET` | Returns service status, app ID, version, uptime, timestamps, and database or ledger checks. Supplying the correct `x-health-token` adds memory, CPU, active socket, and active user metrics. Responses are `no-store` and allow any origin. |
-| `/api/maps` | `GET`, `POST` | `GET` returns active village map themes. `POST` revalidates `village_map_themes` and `groups` cache tags. It accepts a bearer `ADMIN_API_KEY` or service-role key, or an authenticated admin user. |
+| `/api/maps` | `GET`, `POST` | `GET` returns active village map themes. `POST` revalidates `village_map_themes` and `groups` cache tags. It accepts a bearer `ADMIN_API_KEY`; if that variable is unset or empty, it accepts the service-role key as the bearer credential instead. It also accepts an authenticated admin user. |
 | `/api/notifications/broadcast` | `POST` | Requires `broadcast_id`, `title`, and `message` strings. Optional `target_scope` defaults to `all`. It inserts one `admin_broadcast` notification for every row in `cozy.users`. The current route code does not authenticate the caller. |
-| `/api/notifications/circadian` | `GET`, `POST` | Runs the circadian scheduler. Accepts `forcePhase`, `targetUserId`, and `dryRun` through query parameters or JSON. The current route code does not authenticate the caller. |
+| `/api/notifications/circadian` | `GET`, `POST` | Runs the circadian scheduler. `GET` reads `forcePhase`, `targetUserId`, and `dryRun` from query parameters. `POST` reads them only from the JSON body; query parameters on a bodyless `POST` are ignored, so writes remain enabled unless JSON sets `dryRun: true`. The current route code does not authenticate the caller. |
 | `/api/notifications/push/subscribe` | `POST`, `DELETE` | `POST` stores a browser push subscription for the authenticated user. `DELETE` removes the subscription identified by the `endpoint` query parameter for the authenticated user. |
 | `/api/og` | `GET` | Generates a 1200 by 630 Open Graph image. Optional query fields are `title`, `subtitle`, and `emoji`. |
 
