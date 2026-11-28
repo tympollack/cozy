@@ -1,0 +1,214 @@
+---
+title: "Cozy Architecture"
+description: "System boundaries, data flows, database contracts, API routes, and security rules for the Cozy progressive web app."
+---
+
+# System boundaries
+
+Cozy is a Next.js 16.2.10 App Router application with React 19.2.4. It is deployed as a progressive web app. Server Components, Server Actions, and Route Handlers perform privileged work. Browser components handle camera capture, local state, offline queuing, and interactive village or dollhouse rendering.
+
+Cozy owns the application shell and product logic in this repository. It does not own the shared database schema, the central SunShade identity service, the Cloudflare R2 bucket, the OpenAI moderation service, or the admin console.
+
+## Ownership map
+
+| Owned here | Not owned here |
+| --- | --- |
+| Pages, Server Actions, Route Handlers, UI components, offline queue, image preprocessing, Zustand state, tests, and this documentation | Supabase migrations, SQL functions, RLS policy definitions, Auth user provisioning policy, Hub SSO implementation, R2 bucket policy, OpenAI moderation policy, and external admin broadcast callers |
+
+The repository has no `supabase/` directory. Canonical database migrations and SQL definitions belong in `sunshade-db-platform`.
+
+# Main data flows
+
+## Authentication and SSO
+
+1. `/login` checks the current Supabase user.
+2. In production, non-staging visitors are redirected to Hub SSO unless bypass auth is enabled or `direct=true` is present.
+3. The direct form calls Supabase `signInWithOtp` and sends the user to `/auth/callback`.
+4. `/auth/callback` accepts either a `code` or an `access_token` and `refresh_token` pair. It redirects only to sanitized same-origin paths.
+5. Supabase cookies use `sameSite: 'lax'`. They are secure in non-local production. On SunShade subdomains they are written with the `.sunshade.icu` cookie domain so Hub and apps can share a session.
+6. The development bypass can create or reuse test citizens through the Supabase Admin API. It is enabled in local development and staging-like environments by default. It can also be forced with `NEXT_PUBLIC_BYPASS_AUTH` or `BYPASS_AUTH`, so those variables must never be set in production.
+
+## Photo upload and location handling
+
+1. The camera page accepts a Light photo, a Dark photo, or both.
+2. Browser code probes cloud-only files, creates fast previews, scrubs EXIF metadata where supported, converts supported HEIC input, and compresses large images.
+3. Offline posts are stored in IndexedDB and replayed through the same `uploadPost` Server Action.
+4. `uploadPost` authenticates the user, optimizes images again with Sharp, uploads them to R2, and calls `cozy.upload_post`.
+5. If the user supplies coordinates, the Server Action computes a precision-4 geohash. It also passes the exact coordinates to `cozy.upload_post` as separate RPC arguments.
+6. The public feed contract uses `obfuscated_location_hash` rather than exact coordinates. Exact coordinates and postcard verification data are read later from `cozy.post_locations` only through service-role server code.
+
+This means the older statement that exact coordinates never touch the database is not accurate for the current code. The current design is a vault model: public rows expose a coarse geohash, while exact coordinates can be stored in `cozy.post_locations` for verification workflows.
+
+## Feed, posts, and deletion
+
+- `getFeed` calls `cozy.fetch_feed` with `p_user_id`, `p_limit: 20`, and an optional cursor.
+- The returned `FeedPost` type includes image URLs, a coarse location hash, cheer state, stickers, item pins, moderation flags, shell slot state, and claim state. It does not include exact coordinates.
+- `deletePost` uses the service client after ownership checks. It manually removes dependent rows from `user_shell_slots`, `post_stickers`, `item_pins`, `comments`, `cheers`, `post_locations`, `item_claims`, `feed_seen`, and `notifications` before deleting the post.
+
+## Points and community economy
+
+The authoritative point balance is in the database. Zustand state is a client cache and can be optimistic.
+
+| Mechanic | Verified application behavior |
+| --- | --- |
+| Upload reward | `uploadPost` records +20 for one image or +50 for a Light and Dark pair in `point_transactions`. The external `cozy.upload_post` RPC is also documented in code as awarding points and milestone tokens. |
+| Daily space reset | `submitDailySpaceReset` awards +25 for one image or +50 for a dual-mode post once per UTC day. It also increments each joined group's `pooled_points` by the same amount on a best-effort loop. |
+| Cheer | `cozy.cheer_post` is the atomic path. The app expects `personal_points` and `groups_updated` in the result. The code comments describe +1 for the post owner, +1 for the cheering user, and cascading group bonuses. |
+| Group contribution | `cozy.contribute_points` is the atomic path. The app falls back to an unscoped `contribute_points` RPC alias only when the schema-scoped procedure is missing. |
+| Sticker purchase | `cozy.record_transaction` deducts the sticker cost atomically. Production must not use the non-atomic direct-update fallback. |
+| Porch gift | `cozy.send_porch_gift_atomic` inserts the gift and can award +2 to the sender on the first gift of the UTC day. |
+| Warm brew | The unscoped `cozy_send_warm_brew` RPC is attempted first, then the schema-scoped `cozy.cozy_send_warm_brew` RPC, then direct table updates. The product copy describes +5 for both sender and receiver. |
+| One-tap space claim | `claimPlotOneTap` records +25, but the feature is currently disabled because `ENABLE_SPACE_CLAIMING` is `false`. |
+| Sandbox onboarding | `awardStarterSandboxBonusAction` awards +50. Guest mode keeps the award only in client state until sign-in. |
+
+## Notifications and support
+
+- `notifications` rows drive in-app notices, daily tasks, support waterfall events, and admin broadcasts.
+- `push_subscriptions` stores browser endpoint, `p256dh`, `auth`, user agent, and update time.
+- `processCircadianNudgeScheduler` evaluates users against local 9 AM and 8 PM windows using `hub_preferences.timezoneOffset` when present.
+- Distress vibe statuses map to support behavior: `foggy` is soft, `raincloud` is moderate, and `storm` is urgent.
+- `sendWebPushNotification` currently records dispatch intent with `console.info` and returns a count. This repository does not include a server web-push provider package or VAPID private-key sender implementation.
+
+# Database surface
+
+## Schemas
+
+| Schema | Use in this repository |
+| --- | --- |
+| `cozy` | All product tables and most product RPCs. |
+| `auth` | The health endpoint counts recently signed-in `auth.users` only when the internal health token is supplied. |
+
+## Tables referenced by application code
+
+These are the exact table names referenced by Cozy. Their canonical definitions, constraints, indexes, triggers, and RLS policies live outside this repository.
+
+| Area | Tables |
+| --- | --- |
+| Identity and profile | `users` |
+| Posts and feed | `posts`, `comments`, `cheers`, `feed_seen` |
+| Location, claiming, and shell placement | `post_locations`, `item_claims`, `user_shell_slots` |
+| Stickers and pins | `sticker_catalog`, `post_stickers`, `item_pins` |
+| Groups and peers | `groups`, `group_members`, `group_challenges`, `peers` |
+| Economy and ledger | `point_transactions`, `transactions` |
+| Support and notification state | `notifications`, `private_notes`, `porch_items`, `push_subscriptions` |
+| Village presentation | `village_map_themes` |
+
+`point_transactions` is the append-oriented ledger used by `ledgerActions`. `transactions` is queried only by the daily reset idempotency check. Do not treat the two names as interchangeable.
+
+## RPCs referenced by application code
+
+Schema-scoped calls use `cozy` unless noted:
+
+- `assign_post_slot`
+- `cheer_post`
+- `contribute_points`
+- `cozy_send_warm_brew`
+- `fetch_feed`
+- `get_peer_status`
+- `get_pending_calling_cards`
+- `get_post`
+- `get_user_posts`
+- `get_user_shell`
+- `place_sticker`
+- `process_notification_waterfall`
+- `process_raincloud_waterfall`
+- `record_transaction`
+- `redeem_expansion_token`
+- `respond_to_calling_card`
+- `reup_sticker`
+- `send_calling_card`
+- `send_porch_gift_atomic`
+- `update_vibe_status`
+- `upload_post`
+
+Two compatibility paths intentionally retry without `.schema('cozy')` when the schema-scoped function is missing: `contribute_points` and `cozy_send_warm_brew`. New work should use schema-scoped functions rather than adding more unscoped aliases.
+
+# HTTP route contracts
+
+| Route | Methods | Access and contract |
+| --- | --- | --- |
+| `/auth/callback` | `GET` | Accepts `code` or `access_token` plus `refresh_token`, establishes a Supabase session, and redirects to a sanitized same-origin `next` path. |
+| `/api/auth/dev-login` | `GET` | Creates a bypass session when bypass auth is enabled. Accepts optional `email` and `next`. Returns `403` when disabled. |
+| `/api/health` | `GET` | Returns service status, app ID, version, uptime, timestamps, and database or ledger checks. Supplying the correct `x-health-token` adds memory, CPU, active socket, and active user metrics. Responses are `no-store` and allow any origin. |
+| `/api/maps` | `GET`, `POST` | `GET` returns active village map themes. `POST` revalidates `village_map_themes` and `groups` cache tags. It accepts a bearer `ADMIN_API_KEY` or service-role key, or an authenticated admin user. |
+| `/api/notifications/broadcast` | `POST` | Requires `broadcast_id`, `title`, and `message` strings. Optional `target_scope` defaults to `all`. It inserts one `admin_broadcast` notification for every row in `cozy.users`. The current route code does not authenticate the caller. |
+| `/api/notifications/circadian` | `GET`, `POST` | Runs the circadian scheduler. Accepts `forcePhase`, `targetUserId`, and `dryRun` through query parameters or JSON. The current route code does not authenticate the caller. |
+| `/api/notifications/push/subscribe` | `POST`, `DELETE` | `POST` stores a browser push subscription for the authenticated user. `DELETE` removes the subscription identified by the `endpoint` query parameter for the authenticated user. |
+| `/api/og` | `GET` | Generates a 1200 by 630 Open Graph image. Optional query fields are `title`, `subtitle`, and `emoji`. |
+
+## Page route map
+
+| Route | Purpose |
+| --- | --- |
+| `/` | Redirects to `/feed` when signed in and `/login` when signed out. |
+| `/feed` | Public swipeable feed. Authenticated users also see circadian progress. |
+| `/camera` | Photo capture, compression, location opt-in, offline queue, and upload. |
+| `/login` | Hub SSO handoff, direct magic-link form, and permitted development bypass. |
+| `/groups` and `/groups/[id]` | Group creation, membership, pooled points, challenges, roles, and support UI. |
+| `/join/[code]` | Invite-code landing and join flow. |
+| `/village` | Group selector and isometric village view. |
+| `/profile` | Personal shell, porch digest, post slots, and unassigned spaces. |
+| `/profile/[id]` and `/[username]` | Public or peer profile views. |
+| `/post/[id]` | Post detail, comments, cheers, stickers, and pins. |
+| `/settings` | Theme, sound, cache, sign-out, hub preferences, push opt-in, store, and ledger UI. |
+
+# Security invariants
+
+## Supabase and schema ownership
+
+- Do not add SQL files or migrations to this repository.
+- Do not weaken or bypass RLS in application code.
+- Use the cookie-aware server client for user-scoped work.
+- Use the service client only inside server-only modules after authentication and authorization checks.
+- Never import `createServiceClient` into a Client Component.
+- Check the `{ error }` result from Supabase calls. Silent success is not acceptable when data integrity matters.
+- Do not read or mutate `auth` schema objects outside the existing health-check use case.
+
+## Location vault
+
+- Treat `cozy.post_locations` as a vault table.
+- Never return `exact_lat`, `exact_lng`, or `postcard_pin` in feed, page, or public API payloads.
+- Never query the vault from browser code.
+- Keep public feed location data limited to the precision-4 geohash.
+- Space claiming is currently disabled by `ENABLE_SPACE_CLAIMING = false`. Do not document the dormant postal flow as an active production feature.
+
+## SSO, cookies, and redirects
+
+- Keep `.sunshade.icu` cookie scoping limited to actual SunShade domains.
+- Keep cookies secure in non-local production and `sameSite: 'lax'`.
+- Keep local hostnames free of the shared production cookie domain.
+- Always sanitize `next` and redirect targets. Reject absolute, protocol-relative, and untrusted external URLs.
+- Do not weaken the production bypass-auth guard.
+
+## Secrets and runtime configuration
+
+- `SUPABASE_SERVICE_ROLE_KEY`, R2 secret keys, `OPENAI_API_KEY`, `ADMIN_API_KEY`, and `INTERNAL_HEALTH_TOKEN` are server-only.
+- Never expose server-only secrets through `NEXT_PUBLIC_` variables, logs, browser responses, or committed files.
+- `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are intentionally browser-visible.
+- R2 credentials are required in production. In local development, missing R2 configuration falls back to `public/uploads`.
+
+## Application trust boundaries
+
+- Server Actions can be called directly with POST requests. Every action must authenticate and authorize its caller.
+- Do not trust client-supplied user IDs, group roles, ownership claims, point balances, or timezone values without validation.
+- Do not introduce fake production data, hardcoded placeholder media URLs, or fabricated metrics. Test fixtures belong under `tests/` or explicit test harnesses.
+- No application-level auth rate limiter was found in this repository. Do not assume one exists. Use Supabase, Hub, or edge-level controls until an application control is added.
+- The broadcast and circadian scheduler routes currently lack route-local authentication. Treat them as internal-only endpoints until edge protection is verified or route protection is added.
+- The dormant postal verification UI contains a hardcoded mock upload URL. That value is not a production storage contract.
+
+## Local fallback boundaries
+
+The codebase contains explicit local or migration-pending fallbacks for sticker catalog rows, porch items, push subscriptions, and R2 object storage. These fallbacks are not production truth. Production behavior must use database rows, atomic RPCs, and configured object storage.
+
+# Do Not Touch boundaries for contributors and agents
+
+1. Do not create or edit database migrations in this repository.
+2. Do not modify Supabase Auth schema objects or assume ownership of `auth.users`.
+3. Do not expose or copy exact location vault fields into public payloads.
+4. Do not move service-role logic into browser code.
+5. Do not bypass atomic point-transfer RPCs in production paths.
+6. Do not weaken cookie, redirect, bypass-auth, or image-domain validation rules.
+7. Do not add runtime mock data outside test-only harnesses.
+8. Do not treat client-side Zustand state as authoritative for points, membership, roles, or ownership.
+9. Do not add new unscoped database RPC aliases when a schema-scoped equivalent exists.
+10. Do not document planned features as existing behavior. Verify routes, tables, package names, and environment variables against source before writing about them.
