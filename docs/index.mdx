@@ -1,0 +1,62 @@
+---
+title: "Cozy"
+description: "Plain-language overview of the Cozy progressive web app, its domains, capabilities, and integrations."
+---
+
+# Cozy at a glance
+
+Cozy is a progressive web app for sharing calm photos of real living spaces. People post Light and Dark photos of a room, corner, or nook. Other people can browse those spaces, send cheers, leave comments, join groups, and pool points with their community.
+
+Cozy also includes a small dollhouse and village layer. People can place posts in shell rooms, join group villages, send porch gifts, and check in with a daily vibe status. The product tone is supportive by design. It does not use public dislike, downvote, or ranking mechanics.
+
+## Live domains
+
+| Environment | Cozy URL | SunShade Hub URL |
+| --- | --- | --- |
+| Production | `https://cozy.sunshade.icu` | `https://hub.sunshade.icu` |
+| Staging | `https://cozy-stag.sunshade.icu` | `https://hub-stag.sunshade.icu` |
+
+The Hub URLs are the central sign-in handoff points. Cozy also supports direct Supabase magic-link sign-in when the Hub handoff is not used.
+
+## Core capabilities
+
+- Browse a privacy-safe feed of Light and Dark space photos. Anonymous browsing is allowed on `/feed`.
+- Upload one photo or a Light and Dark pair. Uploads are compressed, stripped of EXIF metadata where supported, and queued locally when the browser is offline.
+- Cheer posts once per person. Cheers update personal points and can cascade into group point pools through database procedures.
+- Build a personal shell. Posts can be assigned to dollhouse slots, themes can be unlocked, and expansion tiers can be redeemed with milestone tokens.
+- Create or join households, villages, cities, and other group types. Groups have member roles, invite codes, capacity limits, pooled points, challenges, and map themes.
+- Use supportive social mechanics. These include vibe check-ins, private notes, porch gifts, warm brews, calling cards, and peer support flows.
+- Install Cozy as a PWA. The app has a manifest, offline upload queue, service-worker push handlers, and mobile-oriented camera flows.
+- Receive product notifications. The notification system supports daily Light and Dark reminders, admin broadcasts, group support events, and browser subscription records.
+
+## Integration map
+
+| System | Direction | Verified use in this repository |
+| --- | --- | --- |
+| SunShade Hub | Bidirectional authentication handoff | Cozy redirects eligible sign-in traffic to Hub SSO. Both sides rely on the shared `.sunshade.icu` Supabase cookie domain when hosted on SunShade subdomains. |
+| Supabase Auth and Postgres | Upstream dependency | Cozy uses Supabase Auth, the shared `cozy` schema, and a limited `auth.users` health check. Canonical schema migrations live outside this repo in `sunshade-db-platform`. |
+| Cloudflare R2 | Upstream dependency | Server actions upload optimized photos through the S3-compatible R2 API. Local development can fall back to files under `public/uploads`. |
+| Cloudflare Image Resizing | Upstream dependency | Image rendering helpers build `/cdn-cgi/image/` URLs for R2-hosted media. |
+| OpenAI Moderation | Upstream dependency | Comment toxicity checks call the OpenAI Moderation API when `OPENAI_API_KEY` is configured. Missing or failed checks currently default to not flagged. |
+| `@digitalcanopy/ui` | Upstream package | Shared `ModalShell`, `Skeleton`, and `SelectableTile` primitives are used in Cozy components. |
+| External admin broadcaster | External caller | The broadcast endpoint is written for admin-originated system alerts. Its current route code does not perform its own authentication check. |
+| Browser and PWA platform | Downstream consumer | People use Cozy through browser routes, install prompts, service-worker notifications, camera inputs, and local offline storage. |
+| `sunshade-docs` | Downstream documentation consumer | This `docs/` directory is the mountable documentation contract for the portal and generated agent catalogs. |
+
+## Repository shape
+
+| Area | Purpose |
+| --- | --- |
+| `app/` | Next.js App Router pages, route handlers, and server actions. |
+| `components/` | Product UI for posts, groups, profiles, support, stickers, notifications, and navigation. |
+| `src/components/` | Dollhouse and village rendering components. |
+| `lib/` | Supabase clients, environment helpers, image processing, R2 storage, geohash, push helpers, and contract test harnesses. |
+| `config/` | Static group, shell, and village theme definitions. |
+| `store/` | Zustand client state persisted in browser storage. |
+| `worker/` | Service-worker push and notification-click handlers. |
+| `tests/` | Vitest unit, DOM, action, component, and database-contract tests. |
+
+## Read next
+
+- [Architecture and trust boundaries](./architecture)
+- [Local setup and verification](./setup)

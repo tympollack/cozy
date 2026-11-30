@@ -1,0 +1,137 @@
+---
+title: "Cozy Local Setup"
+description: "Copy-pasteable local setup, environment variables, and pre-pull-request verification commands for Cozy."
+---
+
+# Local setup
+
+Cozy does not currently have a zero-secret full runtime mode. The zero-secret path in this repository is static verification and the mocked test suite. Running the full app in a browser requires real Supabase configuration because authentication, profiles, posts, groups, and points depend on the shared project.
+
+Cloudflare R2 and OpenAI are optional for parts of local development. R2 has a local disk fallback. OpenAI moderation is skipped when its key is absent.
+
+## Prerequisites
+
+- Node.js 24.15.0 or a later Node 24 release. The locked jsdom version does not support Node 20.
+- npm.
+- Git.
+- Supabase CLI when applying schema through `sunshade-db-platform`.
+- Access to the shared SunShade Supabase project for full runtime work.
+- Access to the sibling `sunshade-db-platform` repository when applying or changing database schema.
+
+## Fresh clone setup
+
+Run these commands from the repository root. They are PowerShell-compatible and use relative paths.
+
+```powershell
+npm install --legacy-peer-deps
+if (-not (Test-Path .env.local)) { Copy-Item .env.local.example .env.local }
+```
+
+The tracked environment template is `.env.local.example`. Treat it as the effective environment example for this repository. Do not commit `.env.local` or real secret values.
+
+Open `.env.local` and replace the three Supabase placeholders with real values. If you are not testing R2 or OpenAI locally, delete or comment out their placeholder lines. Nonempty placeholder values count as configured and can trigger remote calls.
+
+Then apply the current schema from the database platform repository:
+
+```powershell
+Set-Location ../sunshade-db-platform
+supabase db push
+Set-Location ../cozy
+```
+
+Run that database command only when the checkout is linked to the intended non-production Supabase project. Database release decisions belong to `sunshade-db-platform`.
+
+Start the development server:
+
+```powershell
+npm run dev
+```
+
+Open the local URL printed by Next.js. In local development, the bypass login panel is enabled by default. It still needs working Supabase credentials because it creates or reuses test users through the Supabase Admin API.
+
+## Environment variables
+
+The table below lists variables verified directly in application source. Server-only values must never use the `NEXT_PUBLIC_` prefix.
+
+| Variable | Requirement | Exposure | Purpose |
+| --- | --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Required for full runtime | Browser and server | Supabase project URL used by browser, server, and health-check fallback configuration. |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Required for full runtime | Browser and server | Supabase anonymous key used for user-scoped Auth and RLS-respecting queries. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Required for full runtime | Server only | Service client used by privileged Server Actions and route handlers after application-level checks. |
+| `R2_ACCOUNT_ID` | Required in production | Server only | Cloudflare account identifier used to build the R2 S3 endpoint. |
+| `R2_ACCESS_KEY_ID` | Required in production | Server only | R2 access key ID. |
+| `R2_SECRET_ACCESS_KEY` | Required in production | Server only | R2 secret access key. |
+| `R2_BUCKET_NAME` | Required in production | Server only | Target R2 bucket for image objects. |
+| `NEXT_PUBLIC_R2_PUBLIC_URL` | Required in production | Browser-visible configuration | Public base URL used to construct stored object URLs. |
+| `NEXT_PUBLIC_R2_PUBLIC_HOSTNAME` | Required in production for image optimization | Browser-visible configuration | Hostname allowlisted in `next.config.ts` for remote images. |
+| `OPENAI_API_KEY` | Optional locally | Server only | Enables OpenAI moderation checks for comments. When absent or failing, current code defaults comments to not flagged. |
+| `NEXT_PUBLIC_APP_URL` | Required in production for correct metadata | Browser-visible configuration | Canonical app origin used in metadata. Source currently falls back to the staging origin. |
+| `NEXT_PUBLIC_ENVIRONMENT` | Recommended for non-Vercel deployments | Browser-visible configuration | Environment hint used for staging and bypass-auth decisions. |
+| `NEXT_PUBLIC_VERCEL_ENV` | Deployment-provided | Browser-visible configuration | Vercel environment hint used for staging detection. |
+| `VERCEL_ENV` | Deployment-provided | Server | Vercel environment hint used for staging detection. |
+| `NEXT_PUBLIC_BYPASS_AUTH` | Local or staging only | Browser-visible configuration | Forces development bypass auth when set to `true` or `1`. Never set this in production. |
+| `BYPASS_AUTH` | Local or staging only | Server | Server-side bypass-auth override. Never set this in production. |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | Optional | Browser-visible configuration | Browser push application server key. The repository does not currently implement server-side push delivery with a VAPID private key. |
+| `INTERNAL_HEALTH_TOKEN` | Optional | Server only | Unlocks detailed `/api/health` metrics when sent as the `x-health-token` header. |
+| `ADMIN_API_KEY` | Optional | Server only | Bearer credential accepted by `POST /api/maps` for cache revalidation. If absent, the service-role key is also accepted by current code. |
+| `SUPABASE_URL` | Optional alias | Server | Health-check fallback for `NEXT_PUBLIC_SUPABASE_URL`. |
+| `SUPABASE_ANON_KEY` | Optional alias | Server | API key header used only by the health endpoint database ping. |
+| `NEXT_PUBLIC_BUILD_TIME` | Optional | Browser-visible configuration | Build timestamp used by the health endpoint. |
+| `NODE_ENV` | Runtime-provided | Server and build runtime | Controls development, test, and production behavior. Do not use it as a substitute for feature flags. |
+
+Cloudflare image delivery has one production prerequisite. The R2 bucket must be served through a Cloudflare-proxied custom domain, and Image Resizing must be enabled on that zone. Plain `*.r2.dev` public URLs cannot serve the `/cdn-cgi/image/` transformation URLs generated by the app. Local static paths bypass this transformation.
+
+## Local zero-secret verification path
+
+These checks do not require real Supabase, R2, or OpenAI values. They use type information, mocks, fixtures, and contract harnesses.
+
+```powershell
+npx tsc --noEmit
+npm test
+```
+
+The test suite is split into Node and jsdom Vitest projects. You can run them separately when debugging:
+
+```powershell
+npm run test:unit
+npm run test:dom
+```
+
+## Pre-pull-request verification
+
+Run these exact commands before opening a pull request:
+
+```powershell
+npx tsc --noEmit
+npm test
+npm run build
+```
+
+Also run the linter when you change application source files:
+
+```powershell
+npm run lint
+```
+
+Vercel uses a different build script because `next-pwa` requires webpack compatibility:
+
+```powershell
+npm run build:vercel
+```
+
+Use `npm run build` for the required pre-PR check. Use `npm run build:vercel` when validating the deployment build specifically.
+
+## Common setup problems
+
+| Symptom | Likely cause | Correct action |
+| --- | --- | --- |
+| `Missing required environment variable` appears in development | A required Supabase value is absent from `.env.local` | Fill in the real Supabase values. Do not invent local fake project values. |
+| Image upload writes under `public/uploads` | R2 is not fully configured in local development | This is the documented local fallback. Configure real R2 values only when you need to test cloud upload. |
+| Production image upload fails with an R2 configuration error | One or more production R2 variables are missing | Configure all R2 variables listed above. |
+| Comments are never flagged locally | `OPENAI_API_KEY` is absent or the moderation request failed | Add a real server-side OpenAI key if moderation testing is required. |
+| Bypass login returns `403` | The environment is not local or staging-like, or bypass auth was explicitly disabled | Use normal Hub or magic-link sign-in. Do not force bypass auth in production. |
+| Schema or RPC is missing | The local shared database is behind `sunshade-db-platform` | Apply the current schema from that repository. Do not add migrations to Cozy. |
+
+## Pull request target
+
+Open normal product and documentation pull requests against `staging` unless the repository owner gives a different instruction. Keep documentation-only branches limited to `docs/**`, root Markdown files, and the allowed environment template files.
