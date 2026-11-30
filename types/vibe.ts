@@ -1,4 +1,4 @@
-import type { SelectableTileVariant } from '@digitalcanopy/ui';
+import type { AnyContrastVariant } from '@digitalcanopy/ui/tokens';
 import type { VibeStatus } from '@/store/useCozyStore';
 
 export type { VibeStatus };
@@ -10,7 +10,7 @@ export interface VibeItem {
   title: string;
   description: string;
   emoji: string;
-  variant: SelectableTileVariant;
+  variant: AnyContrastVariant;
   tier: VibeTier;
 }
 
@@ -32,7 +32,7 @@ export const VIBE_GROUPS: VibeGroup[] = [
         title: 'Sunshine',
         description: 'Energized, clean, thriving space',
         emoji: '☀️',
-        variant: 'amber',
+        variant: 'sunshine',
         tier: 'positive',
       },
       {
@@ -40,7 +40,7 @@ export const VIBE_GROUPS: VibeGroup[] = [
         title: 'Breezy',
         description: 'Light, refreshed, moving through the day',
         emoji: '🌬️',
-        variant: 'sky',
+        variant: 'breezy',
         tier: 'positive',
       },
       {
@@ -63,7 +63,7 @@ export const VIBE_GROUPS: VibeGroup[] = [
         title: 'Cozy / Neutral',
         description: 'Steady, peaceful & relaxing day',
         emoji: '☕',
-        variant: 'stone',
+        variant: 'cozy',
         tier: 'neutral',
       },
     ],
@@ -86,7 +86,7 @@ export const VIBE_GROUPS: VibeGroup[] = [
         title: 'Raincloud',
         description: 'Overwhelmed, messy, or needing a lift',
         emoji: '🌧️',
-        variant: 'indigo',
+        variant: 'raincloud',
         tier: 'distress',
       },
     ],

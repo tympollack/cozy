@@ -212,7 +212,7 @@ export function FeedSwiper({ initialPosts, initialCursor, isAuthenticated = fals
         <button
           id="feed-skip-btn"
           onClick={dismiss}
-          className="text-sm text-[--cozy-muted] hover:text-[--cozy-rust] transition-colors
+          className="min-h-8 py-2 text-sm text-[--cozy-muted] hover:text-[--cozy-rust] transition-colors
             flex items-center gap-1.5 underline underline-offset-4"
           aria-label="Skip to next post"
         >

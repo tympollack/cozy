@@ -19,7 +19,7 @@ export async function Navbar() {
         <Link
           href="/feed"
           id="nav-brand"
-          className="text-xl font-900 text-[var(--cozy-rust)] dark:text-[var(--cozy-amber)] tracking-tight hover:opacity-90 transition-opacity"
+          className="inline-flex items-center min-h-8 text-xl font-900 text-[var(--cozy-rust)] dark:text-[var(--cozy-amber)] tracking-tight hover:opacity-90 transition-opacity"
           aria-label="Cozy — go to feed"
         >
           cozy
@@ -30,7 +30,7 @@ export async function Navbar() {
           <Link
             href="/feed"
             id="nav-feed"
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-700
+            className="flex items-center gap-1.5 px-2.5 py-2 min-h-8 rounded-xl text-xs font-700
               text-stone-800 dark:text-amber-100 hover:bg-amber-100/80 dark:hover:bg-amber-950/70 transition-colors duration-150"
             aria-label="Feed"
           >
@@ -41,7 +41,7 @@ export async function Navbar() {
           <Link
             href={user ? "/camera" : "/login?next=/camera"}
             id="nav-camera"
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-700
+            className="flex items-center gap-1.5 px-2.5 py-2 min-h-8 rounded-xl text-xs font-700
               text-stone-800 dark:text-amber-100 hover:bg-amber-100/80 dark:hover:bg-amber-950/70 transition-colors duration-150"
             aria-label="Upload a photo"
           >
@@ -54,7 +54,7 @@ export async function Navbar() {
               <Link
                 href="/groups"
                 id="nav-groups"
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-700
+                className="flex items-center gap-1.5 px-2.5 py-2 min-h-8 rounded-xl text-xs font-700
                   text-stone-800 dark:text-amber-100 hover:bg-amber-100/80 dark:hover:bg-amber-950/70 transition-colors duration-150"
                 aria-label="My Groups"
               >
@@ -64,7 +64,7 @@ export async function Navbar() {
               <Link
                 href="/profile"
                 id="nav-profile"
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-700
+                className="flex items-center gap-1.5 px-2.5 py-2 min-h-8 rounded-xl text-xs font-700
                   text-stone-800 dark:text-amber-100 hover:bg-amber-100/80 dark:hover:bg-amber-950/70 transition-colors duration-150"
                 aria-label="My Spaces"
               >

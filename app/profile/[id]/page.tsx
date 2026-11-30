@@ -8,25 +8,13 @@ import { getPorchDigest } from '@/app/actions/waterfallActions';
 import { getShellDefinition, isSlotInShell } from '@/config/shellDefinitions';
 import { ProfileShell } from '@/components/ProfileShell';
 import { ProfileGrid } from '../ProfileGrid';
+import { VibeStatusBadge } from '@/components/VibeStatusBadge';
 import type { VibeStatus } from '@/store/useCozyStore';
 
 interface PeerProfilePageProps {
   params: Promise<{ id: string }>;
 }
 
-const VIBE_META: Record<
-  VibeStatus,
-  { emoji: string; label: string; badge: string }
-> = {
-  sunshine: { emoji: '☀️', label: 'Sunshine', badge: 'bg-amber-500/20 text-amber-300 border-amber-500/30' },
-  breezy: { emoji: '🍃', label: 'Breezy', badge: 'bg-teal-500/20 text-teal-300 border-teal-500/30' },
-  breeze: { emoji: '🍃', label: 'Breezy', badge: 'bg-teal-500/20 text-teal-300 border-teal-500/30' },
-  starlight: { emoji: '✨', label: 'Starlight', badge: 'bg-indigo-500/20 text-indigo-300 border-indigo-500/30' },
-  neutral: { emoji: '☕', label: 'Cozy', badge: 'bg-stone-800/80 text-amber-200 border-amber-500/20' },
-  foggy: { emoji: '🌫️', label: 'Foggy', badge: 'bg-stone-700/80 text-stone-300 border-stone-500/30' },
-  raincloud: { emoji: '🌧️', label: 'Raincloud', badge: 'bg-slate-800/80 text-sky-300 border-sky-500/30' },
-  storm: { emoji: '⛈️', label: 'Storm', badge: 'bg-purple-900/80 text-purple-300 border-purple-500/30' },
-};
 
 export async function generateMetadata({ params }: PeerProfilePageProps): Promise<Metadata> {
   const { id } = await params;
@@ -89,7 +77,6 @@ export default async function PeerProfilePage({ params }: PeerProfilePageProps) 
 
   const peerName = peerUser?.display_name || 'Neighbor';
   const peerVibe = (peerUser?.vibe_status as VibeStatus) || 'neutral';
-  const vibeMeta = VIBE_META[peerVibe] ?? VIBE_META.neutral;
 
   const effectiveShellType = peerUser?.shell_type || shellType || 'default_dollhouse';
   const currentShellDef = getShellDefinition(effectiveShellType);
@@ -110,9 +97,7 @@ export default async function PeerProfilePage({ params }: PeerProfilePageProps) 
               <span>Back to Group Map</span>
             </Link>
 
-            <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full border ${vibeMeta.badge}`}>
-              {vibeMeta.emoji} {vibeMeta.label}
-            </span>
+            <VibeStatusBadge status={peerVibe} size="md" />
           </div>
 
           <div className="bg-white/70 dark:bg-[#1f1713] rounded-3xl border border-amber-900/15 dark:border-amber-500/25 p-4 sm:p-5 shadow-xs flex items-center justify-between gap-4">

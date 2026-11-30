@@ -35,7 +35,7 @@ describe('PeerSupportSheet Component', () => {
     );
 
     expect(screen.getByText('Alex')).toBeInTheDocument();
-    expect(screen.getByText('☕ Cozy')).toBeInTheDocument();
+    expect(screen.getByTestId('vibe-status-badge-neutral')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Warm Brew/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Sticker/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Note/i })).toBeInTheDocument();
