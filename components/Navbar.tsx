@@ -7,7 +7,10 @@ import { createServerClient } from '@/lib/supabase';
 
 export async function Navbar() {
   const supabase = await createServerClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError) {
+    console.error('[Navbar] Auth lookup failed:', authError.message);
+  }
 
   return (
     <header className="fixed top-0 inset-x-0 z-50 shrink-0 backdrop-blur-md bg-[#faf7f2]/90 dark:bg-[#16110e]/95 border-b border-amber-900/10 dark:border-amber-500/20 shadow-xs transition-colors">

@@ -211,13 +211,12 @@ export function OnboardingCarousel() {
       {/* Bottom controls */}
       <div className="flex flex-col items-center gap-3 w-full max-w-sm mx-auto mt-6 mb-8 px-6 shrink-0">
         {/* Progress dots */}
-        <div className="flex items-center gap-2 mb-1" role="tablist" aria-label="Onboarding progress">
+        <div className="flex items-center gap-2 mb-1" role="group" aria-label="Onboarding progress">
           {ONBOARDING_STEPS.map((s, i) => (
             <button
               key={s.id}
               type="button"
-              role="tab"
-              aria-selected={i === currentStepIndex}
+              aria-current={i === currentStepIndex ? 'step' : undefined}
               onClick={() => setCurrentStepIndex(i)}
               aria-label={`Go to step ${i + 1}`}
               className="flex min-w-8 min-h-8 items-center justify-center rounded-full transition-all duration-300"

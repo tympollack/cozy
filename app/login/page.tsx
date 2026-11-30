@@ -17,7 +17,10 @@ export default async function LoginPage({
   searchParams?: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const supabase = await createServerClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError) {
+    console.error('[LoginPage] Auth lookup failed:', authError.message);
+  }
 
   const params = searchParams ? await searchParams : {};
   const nextParam = sanitizeNextUrl(typeof params.next === 'string' ? params.next : null, '/feed');

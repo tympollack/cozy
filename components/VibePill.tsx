@@ -28,7 +28,7 @@ export function VibePill() {
         }`}
         style={getVibeStatusBadgeStyle(
           checkInDue ? 'sunshine' : vibeStatus,
-          resolvedTheme === 'light' ? 'light' : 'dark'
+          mounted && resolvedTheme === 'light' ? 'light' : 'dark'
         )}
         title={
           checkInDue

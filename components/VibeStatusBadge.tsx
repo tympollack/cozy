@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTheme } from 'next-themes';
 import { getVibeStatusBadgeStyle, getVibeStatusMeta } from '@/lib/vibeStatus';
 
@@ -18,8 +18,14 @@ export function VibeStatusBadge({
   testID,
 }: VibeStatusBadgeProps) {
   const { resolvedTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
   const meta = getVibeStatusMeta(status);
-  const contrastTheme = resolvedTheme === 'light' ? 'light' : 'dark';
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const contrastTheme = mounted && resolvedTheme === 'light' ? 'light' : 'dark';
   const sizeClasses =
     size === 'md'
       ? 'px-2.5 py-1 text-[11px] leading-4'
