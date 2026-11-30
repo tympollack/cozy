@@ -186,9 +186,9 @@ export function LoginForm({
                       handleDevBypass(c.email);
                     }}
                     disabled={isBypassing}
-                    className={`py-1.5 px-2 rounded-xl text-xs font-700 transition-all text-center truncate ${
+                    className={`min-h-8 py-2 px-2 rounded-xl text-xs font-700 transition-all text-center truncate ${
                       isSelected
-                        ? 'bg-amber-600 text-white shadow-xs'
+                        ? 'bg-amber-800 text-white shadow-xs border border-amber-500/40'
                         : 'bg-white/80 dark:bg-stone-800/80 text-stone-800 dark:text-amber-100 hover:bg-amber-100 dark:hover:bg-stone-700 border border-amber-200/60 dark:border-stone-700'
                     }`}
                     title={`${c.name} (${c.email}) - ${c.description}`}
@@ -278,7 +278,7 @@ export function LoginForm({
           <div className="pt-2 border-t border-amber-200/40 text-center">
             <a
               href={hubLoginUrl}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[--cozy-rust] hover:underline"
+              className="inline-flex items-center gap-1.5 min-h-8 py-2 text-xs font-semibold text-[--cozy-rust] hover:underline"
             >
               <span>Authenticate via SunShade Hub SSO</span>
               <ExternalLink size={12} />

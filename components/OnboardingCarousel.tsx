@@ -211,18 +211,25 @@ export function OnboardingCarousel() {
       {/* Bottom controls */}
       <div className="flex flex-col items-center gap-3 w-full max-w-sm mx-auto mt-6 mb-8 px-6 shrink-0">
         {/* Progress dots */}
-        <div className="flex items-center gap-2 mb-1" role="tablist" aria-label="Onboarding progress">
+        <div className="flex items-center gap-2 mb-1" role="group" aria-label="Onboarding progress">
           {ONBOARDING_STEPS.map((s, i) => (
             <button
               key={s.id}
+              type="button"
+              aria-current={i === currentStepIndex ? 'step' : undefined}
               onClick={() => setCurrentStepIndex(i)}
               aria-label={`Go to step ${i + 1}`}
-              className={`rounded-full transition-all duration-300 ${
-                i === currentStepIndex
-                  ? `w-7 h-2.5 ${step.dotColor}`
-                  : 'w-2.5 h-2.5 bg-amber-300/60 dark:bg-stone-700'
-              }`}
-            />
+              className="flex min-w-8 min-h-8 items-center justify-center rounded-full transition-all duration-300"
+            >
+              <span
+                aria-hidden="true"
+                className={`block rounded-full transition-all duration-300 ${
+                  i === currentStepIndex
+                    ? `w-7 h-2.5 ${step.dotColor}`
+                    : 'w-2.5 h-2.5 bg-amber-300/60 dark:bg-stone-700'
+                }`}
+              />
+            </button>
           ))}
         </div>
 
@@ -249,7 +256,7 @@ export function OnboardingCarousel() {
           <button
             type="button"
             onClick={completeOnboarding}
-            className="mt-4 mb-2 text-stone-400 text-sm hover:text-stone-200 transition-colors cursor-pointer"
+            className="mt-4 mb-2 flex min-h-8 items-center px-3 py-1.5 text-stone-400 text-sm hover:text-stone-200 transition-colors cursor-pointer"
           >
             Skip intro
           </button>

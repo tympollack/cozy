@@ -1,0 +1,46 @@
+name: UI Audit
+
+on:
+  pull_request:
+    branches: [staging, main]
+    paths:
+      - 'src/**'
+      - 'app/**'
+      - 'components/**'
+      - 'lib/**'
+      - 'hooks/**'
+      - 'store/**'
+      - 'types/**'
+      - 'config/**'
+      - 'public/**'
+      - 'next.config.*'
+      - 'postcss.config.*'
+      - '.github/workflows/ui-audit.yml'
+      - 'package.json'
+      - 'package-lock.json'
+
+env:
+  NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co' }}
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder-anon-key' }}
+  NEXT_PUBLIC_APP_URL: http://localhost:3000
+
+jobs:
+  dod-ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Start app and run dod:ui
+        run: |
+          npm start -- -p 3000 &
+          npx --yes wait-on http://localhost:3000/feed --timeout 60000
+          npm run dod:ui
+        env:
+          SUNSHADE_AUDIT_URL: http://localhost:3000

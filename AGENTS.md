@@ -58,3 +58,12 @@ These rules are mandatory for human contributors and AI agents.
 - Keep `docs/meta.json` limited to `.mdx` files that actually exist.
 - Verify every documented route, table, RPC, package, environment variable, and domain against source before writing it down.
 - Write in direct plain language. Move security and cryptography details into architecture or security sections instead of the overview.
+
+## Definition of Done
+
+Before moving UI work to review:
+
+- `npx tsc --noEmit` passes with zero errors.
+- `npm test` passes.
+- `npm run build` succeeds.
+- `npm run dod:ui` passes against a local production server.

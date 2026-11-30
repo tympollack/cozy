@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles, Heart, BellOff, Bell } from 'lucide-react';
-import { ModalShell, SelectableTile } from '@digitalcanopy/ui';
+import { Modal, SelectableTile } from '@digitalcanopy/ui';
 import { useCozyStore, type VibeStatus } from '@/store/useCozyStore';
 import { updateVibeStatus } from '@/app/actions/vibeActions';
 import { createBrowserClient } from '@/lib/supabase-browser';
@@ -34,7 +34,7 @@ const CONFIRMATION_MESSAGES: Partial<Record<VibeStatus, string>> = {
 
 /**
  * DailyVibeCheckModal / VibeCheckModal
- * Standardized with @digitalcanopy/ui ModalShell and SelectableTile primitives.
+ * Standardized with @digitalcanopy/ui Modal and SelectableTile primitives.
  * Enforces rigid viewport containment (< 85dvh) and accessible contrast tokens.
  */
 export function VibeCheckModal({ isOpen, onClose }: VibeCheckModalProps) {
@@ -148,28 +148,29 @@ export function VibeCheckModal({ isOpen, onClose }: VibeCheckModalProps) {
   const showsWaterfall = TRIGGERS_WATERFALL.has(selected);
 
   return (
-    <ModalShell
+    <Modal
       isOpen={isOpen}
       onClose={onClose}
       title="Daily Vibe Check"
       subtitle="Atmospheric Layer · How is your space today?"
       icon={
-        <div className="w-10 h-10 rounded-2xl bg-amber-500/15 dark:bg-amber-500/20 flex items-center justify-center text-amber-900 dark:text-amber-200 shadow-sm border border-amber-500/30">
-          <Sparkles size={20} className="text-amber-600 dark:text-amber-400" />
+        <div className="w-10 h-10 rounded-2xl bg-amber-500/20 flex items-center justify-center text-amber-300 shadow-sm border border-amber-500/30">
+          <Sparkles size={20} className="text-amber-400" />
         </div>
       }
       closeAriaLabel="Close Vibe Check modal"
-      className="border-2 border-[--cozy-amber]/30 dark:border-amber-600/30 shadow-2xl bg-gradient-to-br from-[#fffcf8] to-[#f7ebd9] dark:from-[#1c1613] dark:to-[#120d0a] text-stone-900 dark:text-stone-100"
-      headerClassName="pb-3 border-b border-stone-200 dark:border-stone-800"
+      size="md"
+      className="border-amber-500/30"
+      headerClassName="border-amber-500/20"
       bodyClassName="space-y-4"
       testID="vibe-check-modal"
     >
       {/* Main prompt / Explainer banner */}
-      <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-300/40 text-stone-800 dark:bg-stone-900/60 dark:border-stone-800 dark:text-stone-200 text-center shadow-sm">
-        <p className="text-sm font-semibold text-stone-900 dark:text-stone-100">
+      <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-stone-200 text-center shadow-sm">
+        <p className="text-sm font-semibold text-stone-100">
           &quot;How&apos;s the weather in your space today?&quot;
         </p>
-        <p className="text-xs text-stone-600 dark:text-stone-400 mt-1 leading-relaxed">
+        <p className="text-xs text-stone-400 mt-1 leading-relaxed">
           Your status floating aura lets peers visually support you on the Village map.
         </p>
       </div>
@@ -177,7 +178,7 @@ export function VibeCheckModal({ isOpen, onClose }: VibeCheckModalProps) {
       {/* Render All 6 Vibe Statuses under respective Group Headers */}
       {VIBE_GROUPS.map((group) => (
         <div key={group.id} className="space-y-2">
-          <div className="text-stone-600 dark:text-stone-400 text-[11px] font-semibold tracking-wider uppercase flex items-center gap-1.5 px-1 py-1">
+          <div className="text-stone-400 text-[11px] font-semibold tracking-wider uppercase flex items-center gap-1.5 px-1 py-1">
             <span className="opacity-90">{group.icon}</span>
             <span>{group.label}</span>
           </div>
@@ -187,6 +188,7 @@ export function VibeCheckModal({ isOpen, onClose }: VibeCheckModalProps) {
                 key={opt.id}
                 selected={selected === opt.id}
                 variant={opt.variant}
+                theme="dark"
                 icon={<span className="text-2xl">{opt.emoji}</span>}
                 title={opt.title}
                 description={opt.description}
@@ -222,7 +224,7 @@ export function VibeCheckModal({ isOpen, onClose }: VibeCheckModalProps) {
             <button
               type="button"
               onClick={() => setQuietMode((v) => !v)}
-              className="w-full flex items-center justify-between gap-3 p-3 rounded-2xl bg-white/70 dark:bg-stone-800/70 border border-[--cozy-amber]/20 dark:border-stone-700 text-left transition-colors hover:bg-white/90 dark:hover:bg-stone-800 mt-1 cursor-pointer"
+              className="w-full flex items-center justify-between gap-3 p-3 rounded-2xl bg-stone-900/80 border border-amber-500/20 text-left transition-colors hover:bg-stone-800/90 mt-1 cursor-pointer"
             >
               <div className="flex items-center gap-2.5">
                 {quietMode ? (
@@ -231,10 +233,10 @@ export function VibeCheckModal({ isOpen, onClose }: VibeCheckModalProps) {
                   <Bell size={16} className="text-amber-600 dark:text-amber-400 flex-shrink-0" />
                 )}
                 <div>
-                  <p className="text-xs font-bold text-stone-900 dark:text-stone-100">
+                  <p className="text-xs font-bold text-stone-100">
                     {quietMode ? 'Quiet Mode ON' : 'Quiet Mode OFF'}
                   </p>
-                  <p className="text-[10px] font-medium text-stone-600 dark:text-stone-400 leading-tight">
+                  <p className="text-[10px] font-medium text-stone-400 leading-tight">
                     {quietMode
                       ? 'Porch digest only — no direct Anchor Buddy push'
                       : 'Your Anchor Buddy will receive a quiet alert'}
@@ -267,14 +269,14 @@ export function VibeCheckModal({ isOpen, onClose }: VibeCheckModalProps) {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
-            className="mt-3 p-3 rounded-xl bg-amber-500/15 dark:bg-amber-500/20 border border-amber-500/40 text-stone-900 dark:text-amber-100 text-xs font-bold text-center flex items-center justify-center gap-1.5 shadow-md"
+            className="mt-3 p-3 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-100 text-xs font-bold text-center flex items-center justify-center gap-1.5 shadow-md"
           >
             <Heart size={14} className="fill-amber-500 text-amber-500 flex-shrink-0" />
             <span>{confirmationMsg}</span>
           </motion.div>
         )}
       </AnimatePresence>
-    </ModalShell>
+    </Modal>
   );
 }
 

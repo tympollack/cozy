@@ -75,7 +75,7 @@ function StickerLayer({ sticker, postId }: { sticker: PostSticker; postId: strin
           onClick={handleReup}
           disabled={isPending}
           aria-label={`Re-up sticker for ${reupCost} points`}
-          className="absolute -bottom-5 left-1/2 -translate-x-1/2 flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[9px] font-700 whitespace-nowrap bg-black/70 text-white/90 hover:bg-black/90 transition-colors shadow-md"
+          className="absolute -bottom-6 left-1/2 -translate-x-1/2 flex min-w-10 min-h-10 items-center justify-center gap-0.5 px-2 py-1 rounded-full text-[9px] font-700 whitespace-nowrap bg-black/70 text-white/90 hover:bg-black/90 transition-colors shadow-md"
         >
           <RefreshCw size={8} className={isPending ? 'animate-spin' : ''} />
           {reupCost}pt
@@ -224,7 +224,7 @@ export function PostCard({ post, onCheer, currentUserId, style, className = '' }
                 setViewMode((prev) => (prev === 'light' ? 'dark' : 'light'));
               }}
               aria-label={`Switch to ${viewMode === 'light' ? 'evening' : 'daytime'} view`}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-stone-950/75 hover:bg-stone-900/95 backdrop-blur-md border border-amber-400/40 text-white shadow-xl transition-all active:scale-95 cursor-pointer"
+              className="flex items-center gap-1.5 min-h-8 px-3 py-2 rounded-full bg-stone-950/75 hover:bg-stone-900/95 backdrop-blur-md border border-amber-400/40 text-white shadow-xl transition-all active:scale-95 cursor-pointer"
             >
               {viewMode === 'light' ? (
                 <>
@@ -319,7 +319,7 @@ export function PostCard({ post, onCheer, currentUserId, style, className = '' }
           {/* Decorate Button */}
           <Link
             href={`/post/${post.id}`}
-            className="flex items-center space-x-1.5 px-3 py-2 rounded-full bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/30 text-xs font-bold text-amber-200 transition-all active:scale-95 shadow-sm cursor-pointer"
+            className="flex min-h-9 items-center space-x-1.5 px-3 py-2 rounded-full bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/30 text-xs font-bold text-amber-200 transition-all active:scale-95 shadow-sm cursor-pointer"
             title="Decorate with Stickers & View Space"
           >
             <Sparkles size={13} className="text-amber-300" />

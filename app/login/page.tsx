@@ -17,7 +17,10 @@ export default async function LoginPage({
   searchParams?: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const supabase = await createServerClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError) {
+    console.error('[LoginPage] Auth lookup failed:', authError.message);
+  }
 
   const params = searchParams ? await searchParams : {};
   const nextParam = sanitizeNextUrl(typeof params.next === 'string' ? params.next : null, '/feed');
@@ -42,7 +45,7 @@ export default async function LoginPage({
   }
 
   return (
-    <div className="min-h-screen bg-[#faf7f2] dark:bg-[#14100e] text-stone-900 dark:text-stone-100 flex flex-col items-center justify-center px-4 py-12 relative overflow-hidden transition-colors">
+    <div className="min-h-screen bg-[#faf7f2] dark:bg-[#14100e] text-stone-900 dark:text-stone-100 flex flex-col items-center justify-center px-4 py-12 relative overflow-x-hidden transition-colors">
       <div className="w-full max-w-md space-y-6">
         {/* Brand Header */}
         <div className="text-center space-y-2">
