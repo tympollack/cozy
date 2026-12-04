@@ -49,7 +49,17 @@ export default async function ProfilePage() {
     <div className="min-h-screen bg-[#faf7f2] dark:bg-[#14100e] text-stone-900 dark:text-stone-100 px-4 py-3 sm:py-4 pb-16 transition-colors duration-200">
       <div className="max-w-3xl mx-auto space-y-4">
         {/* Streamlined Profile Header */}
-        <ProfileHeader postsCount={posts.length} assignedCount={slottedPosts.length} />
+        <ProfileHeader
+          postsCount={posts.length}
+          assignedCount={slottedPosts.length}
+          userId={user.id}
+          displayName={
+            (user.user_metadata?.display_name as string | undefined) ||
+            user.email?.split('@')[0] ||
+            'My Cozy Shell'
+          }
+          fallbackUrl={(user.user_metadata?.avatar_url as string | undefined) ?? null}
+        />
 
         {/* Sticker Tutorial Callout (client component — checks Zustand flag) */}
         {showStickerTutorial && <StickerTutorialCallout tokens={milestoneTokens} />}

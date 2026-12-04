@@ -2,6 +2,11 @@
 
 import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import {
+  configureAvatarClient,
+  invalidateUserAvatarCache,
+  type AvatarSupabaseClientLike,
+} from '@digitalcanopy/ui';
 import { createBrowserClient } from '@/lib/supabase-browser';
 
 export function AuthListener() {
@@ -10,6 +15,7 @@ export function AuthListener() {
 
   useEffect(() => {
     const supabase = createBrowserClient();
+    configureAvatarClient(supabase as unknown as AvatarSupabaseClientLike);
 
     // Check if URL hash has auth tokens (e.g. from magic link or OAuth)
     if (typeof window !== 'undefined' && window.location.hash.includes('access_token')) {
@@ -45,6 +51,7 @@ export function AuthListener() {
         lastUserIdRef.current = currentUserId;
       } else if (event === 'SIGNED_OUT') {
         lastUserIdRef.current = null;
+        invalidateUserAvatarCache();
         router.refresh();
       } else if (event === 'SIGNED_IN') {
         // Only refresh server components if the user ID actually changed (e.g. logging in)

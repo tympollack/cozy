@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowLeft, Sparkles, Home } from 'lucide-react';
+import { AvatarChip } from '@digitalcanopy/ui';
 import { createServerClient, createServiceClient } from '@/lib/supabase';
 import { getUserProfileData } from '@/app/actions/profileActions';
 import { getPeerStatus } from '@/app/actions/peerActions';
@@ -102,18 +103,15 @@ export default async function PeerProfilePage({ params }: PeerProfilePageProps) 
 
           <div className="bg-white/70 dark:bg-[#1f1713] rounded-3xl border border-amber-900/15 dark:border-amber-500/25 p-4 sm:p-5 shadow-xs flex items-center justify-between gap-4">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-400 text-xl font-900 shrink-0">
-                {peerUser?.avatar_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={peerUser.avatar_url}
-                    alt={peerName}
-                    className="w-full h-full object-cover rounded-2xl"
-                  />
-                ) : (
-                  <Home className="w-6 h-6 text-amber-500" />
-                )}
-              </div>
+              <AvatarChip
+                userId={id}
+                fallbackUrl={peerUser?.avatar_url ?? null}
+                displayName={peerName}
+                size={48}
+                shape="rounded"
+                fallback={<Home className="w-6 h-6 text-amber-200" />}
+                testID="cozy-peer-avatar"
+              />
               <div className="min-w-0">
                 <h1 className="text-lg font-900 text-stone-900 dark:text-stone-100 truncate">
                   {peerName}&apos;s Living Space

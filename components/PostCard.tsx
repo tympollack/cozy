@@ -4,6 +4,7 @@ import { useState, useCallback, useTransition, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { Heart, MapPin, RefreshCw, GripVertical, Coffee, Mail, Sparkles, X, Check, Sun, Moon } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { AvatarChip } from '@digitalcanopy/ui';
 import { ParticleBurst } from './ParticleBurst';
 import { getOptimizedImageUrl } from '@/lib/cloudflare';
 import { GrumpyCloudOverlay } from '@/components/GrumpyCloudOverlay';
@@ -287,12 +288,21 @@ export function PostCard({ post, onCheer, currentUserId, style, className = '' }
         data-interactive="true"
         className="z-20 w-full p-4 rounded-3xl bg-white/10 dark:bg-black/40 backdrop-blur-xl border border-white/20 shadow-2xl flex flex-col space-y-3 pointer-events-auto"
       >
-        {/* Post Caption */}
-        <div className="text-sm text-stone-100 font-medium line-clamp-2">
-          <span className="font-bold text-amber-300">
-            @neighbor_{post.user_id ? post.user_id.slice(0, 6) : 'creator'}:{' '}
-          </span>
-          Shared a beautiful sanctuary. Rest up and stay cozy.
+        {/* Post Caption & Author AvatarChip */}
+        <div className="flex items-center gap-2.5">
+          <AvatarChip
+            userId={post.user_id}
+            displayName={`neighbor_${post.user_id ? post.user_id.slice(0, 6) : 'creator'}`}
+            size="sm"
+            testID={`feed-post-avatar-${post.id}`}
+            className="shrink-0 border-amber-400/50"
+          />
+          <div className="min-w-0 text-sm text-stone-100 font-medium line-clamp-2">
+            <span className="font-bold text-amber-300">
+              @neighbor_{post.user_id ? post.user_id.slice(0, 6) : 'creator'}:{' '}
+            </span>
+            Shared a beautiful sanctuary. Rest up and stay cozy.
+          </div>
         </div>
 
         {/* Action Controls */}
