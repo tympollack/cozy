@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ChevronLeft, ChevronRight, Crown } from 'lucide-react';
+import { AvatarChip } from '@digitalcanopy/ui';
 import type { GroupRow, GroupMemberRow, MyGroupEntry } from '@/app/actions/groupActions';
 import { getGroupPageBundle } from '@/app/actions/groupActions';
 import type { GroupChallenge } from '@/lib/challengeDefaults';
@@ -642,30 +643,16 @@ export function GroupDetailClient({
                   title={isSelf ? 'Your Space (Tap to view)' : `${memberName} (Tap to send cheer)`}
                 >
                   {/* Avatar */}
-                  {member.avatar_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={member.avatar_url}
-                      alt={memberName}
-                      className="w-9 h-9 rounded-full object-cover flex-shrink-0 border-2"
-                      style={{ borderColor: isSelf ? '#f59e0b' : (isFuturistic ? '#00dcff' : '#e8a87c') }}
-                    />
-                  ) : (
-                    <div
-                      className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-800 flex-shrink-0 border-2"
-                      style={{
-                        background: isSelf
-                          ? (isFuturistic ? 'linear-gradient(135deg, #0d3060, #00b4d8)' : 'linear-gradient(135deg, #f59e0b, #d97706)')
-                          : isFuturistic
-                          ? 'linear-gradient(135deg, #1e1060, #0d3060)'
-                          : 'linear-gradient(135deg, #c4704a, #e8a87c)',
-                        borderColor: isSelf ? '#f59e0b' : (isFuturistic ? '#00dcff' : '#e8a87c'),
-                        color: isSelf ? '#ffffff' : (isFuturistic ? '#00dcff' : '#faf7f2'),
-                      }}
-                    >
-                      {isSelf ? 'YOU' : memberName.slice(0, 2).toUpperCase()}
-                    </div>
-                  )}
+                  <AvatarChip
+                    userId={member.user_id}
+                    fallbackUrl={member.avatar_url}
+                    displayName={isSelf ? 'YOU' : memberName}
+                    size={36}
+                    bordered={false}
+                    className="flex-shrink-0 border-2"
+                    style={{ borderColor: isSelf ? '#f59e0b' : (isFuturistic ? '#00dcff' : '#e8a87c') }}
+                    testID={`group-member-avatar-${member.user_id}`}
+                  />
 
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5 flex-wrap">
