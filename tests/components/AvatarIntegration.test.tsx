@@ -4,6 +4,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { invalidateUserAvatarCache, primeUserAvatarCache } from '@digitalcanopy/ui';
 import { FeedPostCard } from '@/components/FeedPostCard';
 import { ProfileHeader } from '@/app/profile/ProfileHeader';
+import { getAvatarStudioUrl } from '@/lib/env';
 import type { FeedPost } from '@/store/useCozyStore';
 
 vi.mock('next/link', () => ({
@@ -64,7 +65,7 @@ describe('Cozy AvatarChip Integration (TASK-AVATAR-COZY-HUB-WIRED)', () => {
     expect(img.className).toContain('opacity-100');
   });
 
-  it('renders AvatarChip and Edit Avatar CTA routing to https://avatar.sunshade.icu in ProfileHeader', () => {
+  it('renders AvatarChip and environment-aware Edit Avatar CTA in ProfileHeader', () => {
     primeUserAvatarCache('owner-42', {
       chip: 'https://assets.sunshade.icu/renders/owner-42/99/chip.webp',
       profile: 'https://assets.sunshade.icu/renders/owner-42/99/profile.webp',
@@ -85,6 +86,8 @@ describe('Cozy AvatarChip Integration (TASK-AVATAR-COZY-HUB-WIRED)', () => {
     expect(img.src).toBe('https://assets.sunshade.icu/renders/owner-42/99/chip.webp');
 
     const editLink = screen.getByRole('link', { name: /Edit Avatar/i });
-    expect(editLink.getAttribute('href')).toBe('https://avatar.sunshade.icu');
+    expect(editLink.getAttribute('href')).toBe(getAvatarStudioUrl());
+    expect(getAvatarStudioUrl('cozy-stag.sunshade.icu')).toBe('https://avatar-stag.sunshade.icu');
+    expect(getAvatarStudioUrl('cozy.sunshade.icu')).toBe('https://avatar.sunshade.icu');
   });
 });

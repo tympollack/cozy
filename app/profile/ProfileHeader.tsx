@@ -6,8 +6,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Settings, Sparkles, Camera, Sliders, ExternalLink } from 'lucide-react';
 import { AvatarChip } from '@digitalcanopy/ui';
 import { useModalBackButton } from '@/hooks/useModalBackButton';
+import { getAvatarStudioUrl } from '@/lib/env';
 
-const AVATAR_STUDIO_URL = 'https://avatar.sunshade.icu';
 const PROFILE_AVATAR_HOOK_OPTIONS = { revalidateOnFocus: true } as const;
 
 interface ProfileHeaderProps {
@@ -26,6 +26,7 @@ export function ProfileHeader({
   fallbackUrl,
 }: ProfileHeaderProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const avatarStudioUrl = getAvatarStudioUrl();
 
   useModalBackButton({
     isOpen: isMenuOpen,
@@ -59,7 +60,7 @@ export function ProfileHeader({
       {/* Edit Avatar CTA & Spaces Options Menu */}
       <div className="relative flex items-center gap-2 flex-shrink-0 ml-2">
         <a
-          href={AVATAR_STUDIO_URL}
+          href={avatarStudioUrl}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-800 bg-amber-500/15 hover:bg-amber-500/25 text-amber-900 dark:text-amber-200 border border-amber-500/35 shadow-xs transition-all active:scale-95"
@@ -98,7 +99,7 @@ export function ProfileHeader({
                 </div>
 
                 <a
-                  href={AVATAR_STUDIO_URL}
+                  href={avatarStudioUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => setIsMenuOpen(false)}
