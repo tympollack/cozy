@@ -66,6 +66,7 @@ The table below lists variables verified directly in application source. Server-
 | `NEXT_PUBLIC_R2_PUBLIC_HOSTNAME` | Required in production for image optimization | Browser-visible configuration | Hostname allowlisted in `next.config.ts` for remote images. |
 | `OPENAI_API_KEY` | Optional locally | Server only | Enables OpenAI moderation checks for comments. When absent or failing, current code defaults comments to not flagged. |
 | `NEXT_PUBLIC_APP_URL` | Required in production for correct metadata | Browser-visible configuration | Canonical app origin used in metadata. Source currently falls back to the staging origin. |
+| `NEXT_PUBLIC_AVATAR_STUDIO_URL` | Required for non-local staging Avatar Studio links | Browser-visible configuration | Explicit Avatar Studio origin. Non-local staging hides the Edit Avatar link when this is absent because no verified staging default hostname exists. |
 | `NEXT_PUBLIC_ENVIRONMENT` | Recommended for non-Vercel deployments | Browser-visible configuration | Environment hint used for staging and bypass-auth decisions. |
 | `NEXT_PUBLIC_VERCEL_ENV` | Deployment-provided | Browser-visible configuration | Vercel environment hint used for staging detection. |
 | `VERCEL_ENV` | Deployment-provided | Server | Vercel environment hint used for staging detection. |
