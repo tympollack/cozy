@@ -120,9 +120,9 @@ export function OnboardingCarousel() {
         <AnimatePresence mode="wait">
           <motion.div
             key={step.id}
-            initial={{ x: 60, opacity: 0 }}
-            animate={{ x: 0, opacity: 1 }}
-            exit={{ x: -60, opacity: 0 }}
+            initial={{ x: 60 }}
+            animate={{ x: 0 }}
+            exit={{ x: -60 }}
             transition={{ type: 'spring', stiffness: 320, damping: 30 }}
             className="flex flex-col items-center text-center w-full max-w-md"
           >
@@ -179,10 +179,10 @@ export function OnboardingCarousel() {
                       <div className="flex items-center gap-2.5">
                         <span className="text-2xl">{nook.emoji}</span>
                         <div>
-                          <p className="text-xs font-800 text-stone-900 dark:text-amber-50">
+                          <p className="text-xs font-800 text-[#1c1917] dark:text-amber-50">
                             {nook.title}
                           </p>
-                          <p className="text-[11px] font-500 text-stone-600 dark:text-amber-200/70">
+                          <p className="text-[11px] font-500 text-[#57534e] dark:text-amber-200/70">
                             {nook.subtitle}
                           </p>
                         </div>

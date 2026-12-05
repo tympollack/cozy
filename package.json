@@ -14,7 +14,7 @@
     "test:dom": "vitest run --project dom",
     "test:changed": "vitest run --changed",
     "test:coverage": "vitest run --coverage",
-    "dod:ui": "sunshade-ui-audit --routes /,/feed,/groups"
+    "dod:ui": "node scripts/ui-audit-harness.mjs --routes /,/feed,/groups"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1087.0",

@@ -76,6 +76,7 @@ describe('Cozy AvatarChip Integration (TASK-AVATAR-COZY-HUB-WIRED)', () => {
       <ProfileHeader
         postsCount={3}
         assignedCount={2}
+        avatarStudioUrl="https://avatar.sunshade.icu"
         userId="owner-42"
         displayName="Cozy Creator"
       />
@@ -86,8 +87,32 @@ describe('Cozy AvatarChip Integration (TASK-AVATAR-COZY-HUB-WIRED)', () => {
     expect(img.src).toBe('https://assets.sunshade.icu/renders/owner-42/99/chip.webp');
 
     const editLink = screen.getByRole('link', { name: /Edit Avatar/i });
-    expect(editLink.getAttribute('href')).toBe(getAvatarStudioUrl());
-    expect(getAvatarStudioUrl('cozy-stag.sunshade.icu')).toBe('https://avatar-stag.sunshade.icu');
+    expect(editLink.getAttribute('href')).toBe('https://avatar.sunshade.icu');
+    expect(getAvatarStudioUrl('cozy-stag.sunshade.icu')).toBeNull();
     expect(getAvatarStudioUrl('cozy.sunshade.icu')).toBe('https://avatar.sunshade.icu');
+  });
+
+  it('normalizes and validates configured studio URLs', () => {
+    vi.stubEnv('NEXT_PUBLIC_AVATAR_STUDIO_URL', 'https:/avatar-stag.sunshade.icu/');
+    expect(getAvatarStudioUrl('cozy-stag.sunshade.icu')).toBe('https://avatar-stag.sunshade.icu');
+    vi.stubEnv('NEXT_PUBLIC_AVATAR_STUDIO_URL', 'https://avatar-stag.sunshade.icu/studio/');
+    expect(getAvatarStudioUrl('cozy-stag.sunshade.icu')).toBe('https://avatar-stag.sunshade.icu/studio');
+    vi.stubEnv('NEXT_PUBLIC_AVATAR_STUDIO_URL', 'http://avatar-stag.sunshade.icu');
+    expect(getAvatarStudioUrl('cozy-stag.sunshade.icu')).toBeNull();
+    vi.unstubAllEnvs();
+  });
+
+  it('hides the Edit Avatar CTA when no valid studio URL is available', () => {
+    render(
+      <ProfileHeader
+        postsCount={3}
+        assignedCount={2}
+        avatarStudioUrl={null}
+        userId="owner-42"
+        displayName="Cozy Creator"
+      />
+    );
+
+    expect(screen.queryByRole('link', { name: /Edit Avatar/i })).not.toBeInTheDocument();
   });
 });

@@ -6,13 +6,13 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Settings, Sparkles, Camera, Sliders, ExternalLink } from 'lucide-react';
 import { AvatarChip } from '@digitalcanopy/ui';
 import { useModalBackButton } from '@/hooks/useModalBackButton';
-import { getAvatarStudioUrl } from '@/lib/env';
 
 const PROFILE_AVATAR_HOOK_OPTIONS = { revalidateOnFocus: true } as const;
 
 interface ProfileHeaderProps {
   postsCount: number;
   assignedCount: number;
+  avatarStudioUrl: string | null;
   userId?: string | null;
   displayName?: string | null;
   fallbackUrl?: string | null;
@@ -21,12 +21,12 @@ interface ProfileHeaderProps {
 export function ProfileHeader({
   postsCount,
   assignedCount,
+  avatarStudioUrl,
   userId,
   displayName,
   fallbackUrl,
 }: ProfileHeaderProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const avatarStudioUrl = getAvatarStudioUrl();
 
   useModalBackButton({
     isOpen: isMenuOpen,
@@ -59,15 +59,17 @@ export function ProfileHeader({
 
       {/* Edit Avatar CTA & Spaces Options Menu */}
       <div className="relative flex items-center gap-2 flex-shrink-0 ml-2">
-        <a
-          href={avatarStudioUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-800 bg-amber-500/15 hover:bg-amber-500/25 text-amber-900 dark:text-amber-200 border border-amber-500/35 shadow-xs transition-all active:scale-95"
-        >
-          <Sparkles size={13} className="text-amber-600 dark:text-amber-400" />
-          <span>Edit Avatar</span>
-        </a>
+        {avatarStudioUrl && (
+          <a
+            href={avatarStudioUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-800 bg-amber-500/15 hover:bg-amber-500/25 text-amber-900 dark:text-amber-200 border border-amber-500/35 shadow-xs transition-all active:scale-95"
+          >
+            <Sparkles size={13} className="text-amber-600 dark:text-amber-400" />
+            <span>Edit Avatar</span>
+          </a>
+        )}
         <button
           onClick={() => setIsMenuOpen((prev) => !prev)}
           className="p-2 rounded-full bg-white dark:bg-[#281e19] text-stone-800 dark:text-amber-200 border border-amber-900/15 dark:border-amber-500/30 shadow-xs hover:bg-amber-50 dark:hover:bg-[#342821] hover:scale-105 active:scale-95 transition-all cursor-pointer"
@@ -98,19 +100,21 @@ export function ProfileHeader({
                   Spaces & Shell Options
                 </div>
 
-                <a
-                  href={avatarStudioUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => setIsMenuOpen(false)}
-                  className="flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-amber-100/70 dark:hover:bg-[#2d211b] transition-colors text-stone-800 dark:text-amber-100"
-                >
-                  <div className="flex items-center gap-2">
-                    <Sparkles size={14} className="text-amber-600 dark:text-amber-400" />
-                    <span>Edit Avatar</span>
-                  </div>
-                  <ExternalLink size={11} className="opacity-50" />
-                </a>
+                {avatarStudioUrl && (
+                  <a
+                    href={avatarStudioUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setIsMenuOpen(false)}
+                    className="flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-amber-100/70 dark:hover:bg-[#2d211b] transition-colors text-stone-800 dark:text-amber-100"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Sparkles size={14} className="text-amber-600 dark:text-amber-400" />
+                      <span>Edit Avatar</span>
+                    </div>
+                    <ExternalLink size={11} className="opacity-50" />
+                  </a>
+                )}
 
                 <Link
                   href="/camera"

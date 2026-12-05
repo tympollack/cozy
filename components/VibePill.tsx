@@ -23,7 +23,7 @@ export function VibePill() {
     <>
       <button
         onClick={() => setIsOpen(true)}
-        className={`relative flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-800 transition-all hover:scale-105 active:scale-95 shadow-sm cursor-pointer ${
+        className={`relative flex min-h-8 items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full border text-xs font-800 transition-all hover:scale-105 active:scale-95 shadow-sm cursor-pointer ${
           checkInDue ? 'ring-2 ring-amber-400/70 ring-offset-2 ring-offset-stone-950' : ''
         }`}
         style={getVibeStatusBadgeStyle(

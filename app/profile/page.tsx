@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
+import { headers } from 'next/headers';
 import Link from 'next/link';
 import { createServerClient } from '@/lib/supabase';
+import { getAvatarStudioUrl } from '@/lib/env';
 import { getUserProfileData } from '@/app/actions/profileActions';
 import { getPorchDigest } from '@/app/actions/waterfallActions';
 import { getShellDefinition, isSlotInShell } from '@/config/shellDefinitions';
@@ -37,6 +39,9 @@ export default async function ProfilePage() {
   } = await getUserProfileData(user.id);
 
   const porchDigest = await getPorchDigest(user.id);
+  const headersList = await headers();
+  const host = headersList.get('x-forwarded-host') || headersList.get('host') || undefined;
+  const avatarStudioUrl = getAvatarStudioUrl(host);
   const currentShellDef = getShellDefinition(shellType);
 
   const slottedPosts = posts.filter((p) => isSlotInShell(p.shell_slot, currentShellDef));
@@ -52,6 +57,7 @@ export default async function ProfilePage() {
         <ProfileHeader
           postsCount={posts.length}
           assignedCount={slottedPosts.length}
+          avatarStudioUrl={avatarStudioUrl}
           userId={user.id}
           displayName={
             (user.user_metadata?.display_name as string | undefined) ||

@@ -13,6 +13,7 @@ on:
       - 'types/**'
       - 'config/**'
       - 'public/**'
+      - 'scripts/ui-audit-harness.mjs'
       - 'next.config.*'
       - 'postcss.config.*'
       - '.github/workflows/ui-audit.yml'
@@ -20,8 +21,10 @@ on:
       - 'package-lock.json'
 
 env:
-  NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co' }}
-  NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder-anon-key' }}
+  NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:3999
+  COZY_AUDIT_SUPABASE_URL: http://127.0.0.1:3999
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: cozy-ui-audit-anon-key
+  SUPABASE_SERVICE_ROLE_KEY: cozy-ui-audit-service-role-key
   NEXT_PUBLIC_APP_URL: http://localhost:3000
 
 jobs:
@@ -40,7 +43,7 @@ jobs:
       - name: Start app and run dod:ui
         run: |
           npm start -- -p 3000 &
-          npx --yes wait-on http://localhost:3000/feed --timeout 60000
+          npx --yes wait-on tcp:localhost:3000 --timeout 60000
           npm run dod:ui
         env:
           SUNSHADE_AUDIT_URL: http://localhost:3000
