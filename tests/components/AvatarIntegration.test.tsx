@@ -92,6 +92,16 @@ describe('Cozy AvatarChip Integration (TASK-AVATAR-COZY-HUB-WIRED)', () => {
     expect(getAvatarStudioUrl('cozy.sunshade.icu')).toBe('https://avatar.sunshade.icu');
   });
 
+  it('normalizes and validates configured studio URLs', () => {
+    vi.stubEnv('NEXT_PUBLIC_AVATAR_STUDIO_URL', 'https:/avatar-stag.sunshade.icu/');
+    expect(getAvatarStudioUrl('cozy-stag.sunshade.icu')).toBe('https://avatar-stag.sunshade.icu');
+    vi.stubEnv('NEXT_PUBLIC_AVATAR_STUDIO_URL', 'https://avatar-stag.sunshade.icu/studio/');
+    expect(getAvatarStudioUrl('cozy-stag.sunshade.icu')).toBe('https://avatar-stag.sunshade.icu/studio');
+    vi.stubEnv('NEXT_PUBLIC_AVATAR_STUDIO_URL', 'http://avatar-stag.sunshade.icu');
+    expect(getAvatarStudioUrl('cozy-stag.sunshade.icu')).toBeNull();
+    vi.unstubAllEnvs();
+  });
+
   it('hides the Edit Avatar CTA when no valid studio URL is available', () => {
     render(
       <ProfileHeader

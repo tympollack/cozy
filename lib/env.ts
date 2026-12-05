@@ -144,7 +144,7 @@ export function getAvatarStudioUrl(host?: string): string | null {
       if ((parsed.protocol !== 'https:' && !isLocalHttp) || parsed.username || parsed.password) {
         return null;
       }
-      return configured.replace(/\/$/, '');
+      return parsed.href.replace(/\/$/, '');
     } catch {
       return null;
     }
