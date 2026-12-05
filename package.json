@@ -13,11 +13,13 @@
     "test:unit": "vitest run --project unit",
     "test:dom": "vitest run --project dom",
     "test:changed": "vitest run --changed",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "dod:ui": "node scripts/ui-audit-harness.mjs --routes /,/feed,/groups"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1087.0",
-    "@digitalcanopy/ui": "^0.1.2",
+    "@digitalcanopy/assets": "^1.1.0",
+    "@digitalcanopy/ui": "^0.3.0",
     "@supabase/ssr": "^0.12.3",
     "@supabase/supabase-js": "^2.110.5",
     "framer-motion": "^12.42.2",
@@ -30,6 +32,7 @@
     "openai": "^6.48.0",
     "react": "19.2.4",
     "react-dom": "19.2.4",
+    "react-native-web": "^0.21.4",
     "sharp": "^0.34.5",
     "zustand": "^5.0.14"
   },
@@ -42,16 +45,16 @@
     "@types/node": "^20.19.43",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@types/react-native": "^0.72.8",
     "@vitejs/plugin-react": "^6.1.0",
     "@vitest/coverage-v8": "^4.1.11",
     "eslint": "^9",
     "eslint-config-next": "16.2.10",
     "jsdom": "^30.0.1",
     "msw": "^2.15.0",
-    "react-native-web": "~0.19.10",
+    "react-native": "0.83.10",
     "tailwindcss": "^4",
     "typescript": "^5.9.3",
-    "vitest": "^4.1.11"
+    "vitest": "^4.1.11",
+    "webpack": "^5.113.0"
   }
 }

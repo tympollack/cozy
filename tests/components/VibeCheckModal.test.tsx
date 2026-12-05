@@ -49,11 +49,10 @@ describe('VibeCheckModal Contrast & Accessibility', () => {
     expect(subheader).toBeInTheDocument();
     expect(subheader.className).toContain('text-stone-400');
 
-    // 44x44px touch target dismiss button
+    // Canopy Modal primitive dismiss button
     const closeBtn = screen.getByRole('button', { name: /Close Vibe Check modal/i });
     expect(closeBtn).toBeInTheDocument();
-    expect(closeBtn.className).toContain('w-11');
-    expect(closeBtn.className).toContain('h-11');
+    expect(closeBtn.className).toContain('p-1.5');
   });
 
   it('renders warm ambient explainer banner with harmonious palette and high-contrast typography', () => {
@@ -62,19 +61,19 @@ describe('VibeCheckModal Contrast & Accessibility', () => {
     // Explainer headline
     const headline = screen.getByText(/"How's the weather in your space today\?"/i);
     expect(headline).toBeInTheDocument();
-    expect(headline.className).toContain('text-stone-900');
+    expect(headline.className).toContain('text-stone-100');
     expect(headline.className).toContain('font-semibold');
 
     // Explainer subtext
     const subtext = screen.getByText(/Your status floating aura lets peers visually support you on the Village map/i);
     expect(subtext).toBeInTheDocument();
-    expect(subtext.className).toContain('text-stone-600');
+    expect(subtext.className).toContain('text-stone-400');
 
     // Explainer container surface
     const banner = headline.closest('div');
     expect(banner).not.toBeNull();
     expect(banner?.className).toContain('bg-amber-500/10');
-    expect(banner?.className).toContain('border-amber-300/40');
+    expect(banner?.className).toContain('border-amber-500/30');
   });
 
   it('renders accessible category divider headers with opacity icons', () => {
@@ -85,28 +84,23 @@ describe('VibeCheckModal Contrast & Accessibility', () => {
     expect(screen.getByText('NEED SOME WARMTH')).toBeInTheDocument();
 
     const goodHeader = screen.getByText('FEELING GOOD').closest('div');
-    expect(goodHeader?.className).toContain('text-stone-600');
+    expect(goodHeader?.className).toContain('text-stone-400');
     expect(goodHeader?.className).toContain('tracking-wider');
     expect(goodHeader?.className).toContain('uppercase');
   });
 
-  it('renders modal card container with adaptive dark-mode gradient classes and no inline background', () => {
+  it('renders the bounded high-contrast Canopy Modal card container', () => {
     render(<VibeCheckModal isOpen={true} onClose={vi.fn()} />);
 
-    const modalTitle = screen.getByText('Daily Vibe Check');
-    const modalCard = modalTitle.closest('div[class*="rounded-3xl"]');
-    expect(modalCard).not.toBeNull();
+    const modalCard = screen.getByTestId('vibe-check-modal');
+    expect(modalCard).toBeInTheDocument();
+    expect(modalCard.className).toContain('bg-stone-900/95');
+    expect(modalCard.className).toContain('text-stone-100');
+    expect(modalCard.className).toContain('border-amber-500/30');
+    expect(modalCard.className).toContain('rounded-2xl');
 
-    // Dark-mode background gradient classes
-    expect(modalCard?.className).toContain('bg-gradient-to-br');
-    expect(modalCard?.className).toContain('from-[#fffcf8]');
-    expect(modalCard?.className).toContain('to-[#f7ebd9]');
-    expect(modalCard?.className).toContain('dark:from-[#1c1613]');
-    expect(modalCard?.className).toContain('dark:to-[#120d0a]');
-    expect(modalCard?.className).toContain('dark:border-amber-600/30');
-
-    // Inline style should only contain boxShadow, not background
-    expect((modalCard as HTMLElement).style.background).toBe('');
+    // Inline style should only contain transition, not background
+    expect(modalCard.style.background).toBe('');
   });
 
   it('allows selecting an option and updating status, exercising Supabase realtime broadcast', async () => {
@@ -155,21 +149,18 @@ describe('VibeCheckModal Contrast & Accessibility', () => {
     expect(screen.getByText('Raincloud')).toBeInTheDocument();
   });
 
-  it('guarantees viewport containment and internal scrollability in ModalShell frame', () => {
+  it('guarantees viewport containment and internal scrollability in the Modal frame', () => {
     render(<VibeCheckModal isOpen={true} onClose={vi.fn()} />);
 
-    const modalTitle = screen.getByText('Daily Vibe Check');
-    const modalFrame = modalTitle.closest('div[class*="max-h-\\[85dvh\\]"]');
-    expect(modalFrame).not.toBeNull();
-    expect(modalFrame?.className).toContain('max-h-[85dvh]');
-    expect(modalFrame?.className).toContain('flex-col');
-    expect(modalFrame?.className).toContain('overflow-hidden');
+    const modalFrame = screen.getByTestId('vibe-check-modal');
+    expect(modalFrame.className).toContain('max-h-[85dvh]');
+    expect(modalFrame.className).toContain('flex-col');
+    expect(modalFrame.className).toContain('overflow-hidden');
 
-    const scrollContainer = modalFrame?.querySelector('div[class*="overflow-y-auto"]');
-    expect(scrollContainer).not.toBeNull();
-    expect(scrollContainer?.className).toContain('min-h-0');
-    expect(scrollContainer?.className).toContain('overscroll-contain');
-    expect(scrollContainer?.className).toContain('scrollbar-thin');
+    const scrollContainer = screen.getByTestId('vibe-check-modal-body');
+    expect(scrollContainer.className).toContain('overflow-y-auto');
+    expect(scrollContainer.className).toContain('min-h-0');
+    expect(scrollContainer.className).toContain('overscroll-contain');
   });
 });
 

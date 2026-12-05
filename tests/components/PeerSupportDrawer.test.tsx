@@ -28,7 +28,7 @@ describe('PeerSupportDrawer Component', () => {
     );
 
     expect(screen.getByText(/Support Robin/i)).toBeInTheDocument();
-    expect(screen.getByText('🌧️ Raincloud')).toBeInTheDocument();
+    expect(screen.getByTestId('vibe-status-badge-raincloud')).toBeInTheDocument();
     expect(screen.getByText(/Send warmth & peer cheer to brighten their day/i)).toBeInTheDocument();
   });
 

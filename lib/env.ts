@@ -133,6 +133,30 @@ export function getHubBaseUrl(host?: string): string {
   return isStag ? 'https://hub-stag.sunshade.icu' : 'https://hub.sunshade.icu';
 }
 
+export function getAvatarStudioUrl(host?: string): string | null {
+  const configured = process.env.NEXT_PUBLIC_AVATAR_STUDIO_URL?.trim();
+  if (configured) {
+    try {
+      const parsed = new URL(configured);
+      const isLocalHttp =
+        parsed.protocol === 'http:' &&
+        (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1' || parsed.hostname === '::1' || parsed.hostname === '[::1]');
+      if ((parsed.protocol !== 'https:' && !isLocalHttp) || parsed.username || parsed.password) {
+        return null;
+      }
+      return parsed.href.replace(/\/$/, '');
+    } catch {
+      return null;
+    }
+  }
+
+  if (isLocalDevelopment(host) || !isStagingEnvironment(host)) {
+    return 'https://avatar.sunshade.icu';
+  }
+
+  return null;
+}
+
 export function getHubLoginUrl(returnToPath: string = '/feed', host?: string): string {
   const hubBase = getHubBaseUrl(host);
   

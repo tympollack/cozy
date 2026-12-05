@@ -1,98 +1,79 @@
-# Cozy 🏡
+# Cozy
 
-A **Progressive Web App** that gamifies therapeutic cleaning and home sharing. Users snap **Light** (daytime) and **Dark** (nighttime) photos of their living spaces, swipe through a randomised feed of other people's homes, and earn points in a positivity-only virtual economy.
+Cozy is a progressive web app for sharing calm photos of real living spaces. People post Light and Dark photos, browse a positivity-focused feed, join groups, pool points, and build a small dollhouse or village presence.
 
-## Tech Stack
+Canonical documentation lives in [`docs/`](docs/index.mdx):
+
+- [Overview](docs/index.mdx)
+- [Architecture and trust boundaries](docs/architecture.mdx)
+- [Local setup and verification](docs/setup.mdx)
+
+## Technology
 
 | Layer | Technology |
-|---|---|
-| Framework | Next.js 16 (App Router) |
-| Styling | Tailwind CSS v4 |
-| State | Zustand (with `persist` middleware) |
-| Auth + DB | Supabase — shared project, `cozy` schema |
-| Image Storage | Cloudflare R2 (via `@aws-sdk/client-s3`) |
-| Image Optimisation | Cloudflare Image Resizing (`cdn-cgi/image/`) |
-| PWA | `next-pwa` (service worker, offline shell) |
-| Icons | Lucide React |
+| --- | --- |
+| Framework | Next.js 16 App Router with React 19 |
+| Styling | Tailwind CSS 4 |
+| Client state | Zustand with persisted browser storage |
+| Auth and database | Supabase Auth and the shared `cozy` Postgres schema |
+| Image storage | Cloudflare R2 through the S3-compatible API |
+| Image optimization | Cloudflare Image Resizing and Sharp |
+| Shared UI | `@digitalcanopy/ui` |
+| Comment moderation | OpenAI Moderation API when configured |
+| PWA support | `next-pwa`, web app manifest, offline upload queue, and service-worker handlers |
+| Tests | Vitest with Node and jsdom projects |
 
-## Project Structure
+## Quick start
 
-```
-cozy/
-├── app/
-│   ├── actions/          # Server Actions (getFeed, uploadPost, cheerPost)
-│   ├── camera/           # /camera — Light & Dark photo upload UI
-│   ├── feed/             # /feed — swipeable card feed
-│   ├── login/            # /login — magic-link auth
-│   ├── layout.tsx
-│   └── page.tsx          # Root redirect (/ → /feed or /login)
-├── components/
-│   ├── Navbar.tsx
-│   ├── PointsBadge.tsx   # Live animated point counter
-│   └── PostCard.tsx      # Dual Light/Dark image card with Cheer button
-├── lib/
-│   ├── cloudflare.ts     # getOptimizedImageUrl() — cdn-cgi/image/ helper
-│   ├── geohash.ts        # Server-side precision-4 geohash encoder
-│   ├── r2.ts             # Cloudflare R2 upload utility
-│   ├── supabase.ts       # Server-only clients (SSR + service role)
-│   └── supabase-browser.ts  # Browser client (Client Components only)
-├── store/
-│   └── useCozyStore.ts   # Zustand store — points (persisted) + feed
-└── public/
-    └── manifest.json     # PWA manifest
+Cozy does not have a zero-secret full runtime mode. Static checks and tests can run without secrets, but the browser app needs real Supabase configuration.
+
+```powershell
+npm install --legacy-peer-deps
+if (-not (Test-Path .env.local)) { Copy-Item .env.local.example .env.local }
 ```
 
-## Privacy
+Fill in the required Supabase values in `.env.local`. Then apply the schema from the sibling database repository:
 
-Exact location data is **never stored**. If a user opts in to location sharing:
-1. Raw lat/lng are extracted server-side in `uploadPost()`.
-2. A [geohash](https://en.wikipedia.org/wiki/Geohash) at precision 4 (~45 km × 45 km cell) is computed by `lib/geohash.ts`.
-3. Only the hash is written to `cozy.posts.obfuscated_location_hash`.
-4. The raw coordinates are discarded — they never touch the database.
-
-## Getting Started
-
-### 1. Environment Variables
-
-```bash
-cp .env.local.example .env.local
-# Fill in your Supabase and R2 credentials
-```
-
-### 2. Database Migration
-
-The schema lives in the shared `sunshade-db-platform` repo:
-
-```bash
-cd ../sunshade-db-platform
+```powershell
+Set-Location ../sunshade-db-platform
 supabase db push
+Set-Location ../cozy
 ```
 
-### 3. Dev Server
+Run that database command only when the checkout is linked to the intended non-production Supabase project. Database release decisions belong to `sunshade-db-platform`.
 
-```bash
+Start the app:
+
+```powershell
 npm run dev
 ```
 
-### 4. Production Build
+See [docs/setup.mdx](docs/setup.mdx) for the full environment variable table, optional R2 and OpenAI configuration, and troubleshooting.
 
-```bash
-npm run build -- --webpack
-# --webpack flag required for next-pwa compatibility
+## Verification
+
+Run these commands before opening a pull request:
+
+```powershell
+npx tsc --noEmit
+npm test
+npm run build
 ```
 
-## Economy
+Vercel uses the webpack-compatible production build:
 
-| Action | Points |
-|---|---|
-| Upload a post (Light + Dark pair) | +10 |
-| Someone cheers your post | +1 |
-| Cheering someone else's post | +1 |
+```powershell
+npm run build:vercel
+```
 
-Points are cached in `localStorage` via Zustand `persist` — they survive page refreshes.
+## Privacy and location
 
-## Cloudflare Image Resizing
+Public feed data uses a precision-4 geohash rather than exact coordinates. If a user opts in to location sharing, current upload code passes exact coordinates to the schema-owned `cozy.upload_post` RPC for the vault-backed verification model. Exact coordinates and postcard verification data must remain inside the protected `cozy.post_locations` boundary and must never appear in public feed, page, or API responses.
 
-Image optimisation uses `lib/cloudflare.ts` → `getOptimizedImageUrl(url, width)` which builds a `/cdn-cgi/image/width=N,quality=85,format=auto,fit=cover/<path>` URL.
+## Repository boundaries
 
-> **Requirement:** Your R2 bucket must be served through a Cloudflare-proxied custom domain (orange-cloud ☁️ enabled). Image Resizing must be turned on under **Speed → Optimization** in the Cloudflare dashboard. It does not work on `*.r2.dev` public URLs.
+- Do not add SQL migrations here. Database schema, RPCs, indexes, triggers, and RLS policies belong in `sunshade-db-platform`.
+- Do not use the Supabase service-role client in browser code.
+- Do not treat Zustand state as authoritative for points, membership, ownership, or roles.
+- Do not add fake production data, hardcoded placeholder media URLs, or fabricated metrics.
+- Target `staging` for normal pull requests.

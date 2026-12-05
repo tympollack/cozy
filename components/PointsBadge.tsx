@@ -65,7 +65,7 @@ export function PointsBadge() {
       <div className="relative" ref={menuRef}>
         <button
           onClick={() => setMenuOpen((prev) => !prev)}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-100 dark:bg-amber-950/70 text-amber-950 dark:text-amber-200 border border-amber-300 dark:border-amber-600/50 font-800 shadow-xs transition-all hover:scale-105 active:scale-95 cursor-pointer
+          className={`flex min-h-8 items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-amber-100 dark:bg-amber-950/70 text-amber-950 dark:text-amber-200 border border-amber-300 dark:border-amber-600/50 font-800 shadow-xs transition-all hover:scale-105 active:scale-95 cursor-pointer
             ${bouncing ? 'points-bounce' : ''}`}
           aria-label={`${points} points — tap for store & ledger`}
           title="Points, Sticker Store & Ledger"

@@ -123,7 +123,7 @@ export function NotificationDrawer({
   const [isPending, startTransition] = useTransition();
   const [localReadIds, setLocalReadIds] = useState<Set<string>>(new Set());
   const [feedbackToast, setFeedbackToast] = useState<string | null>(null);
-  const dismissTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const dismissTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Clear pending timers and feedback banner when drawer closes
   useEffect(() => {
