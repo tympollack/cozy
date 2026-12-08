@@ -30,6 +30,10 @@ export async function GET(request: Request): Promise<Response> {
   const handler = createHealthRouteHandler({
     appId: 'cozy',
     displayName: 'Cozy Social',
+    env: {
+      ...process.env,
+      NEXT_PUBLIC_BUILD_TIME: process.env.NEXT_PUBLIC_BUILD_TIME,
+    },
     supabase: {
       url: process.env.SUPABASE_URL?.trim() || process.env.NEXT_PUBLIC_SUPABASE_URL?.trim(),
       anonKey:
