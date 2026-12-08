@@ -16,6 +16,7 @@ describe('GET /api/health (STORY-COZY-CANOPY-HEALTH)', () => {
     delete process.env.INTERNAL_HEALTH_TOKEN;
     delete process.env.SUPABASE_URL;
     delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+    delete process.env.NEXT_PUBLIC_BUILD_TIME;
   });
 
   it('returns standardized build metadata, @digitalcanopy/* deps, and omits metrics without token', async () => {
@@ -93,5 +94,21 @@ describe('GET /api/health (STORY-COZY-CANOPY-HEALTH)', () => {
       'https://fallback-cozy.supabase.co/rest/v1/',
       expect.objectContaining({ method: 'HEAD' })
     );
+  });
+
+  it('forwards NEXT_PUBLIC_BUILD_TIME directly for Next.js build-time inlining', async () => {
+    process.env.NEXT_PUBLIC_BUILD_TIME = '2026-12-07T20:00:00.000Z';
+    delete process.env.SUPABASE_URL;
+    delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+
+    const req = new Request('https://cozy.sunshade.icu/api/health', {
+      headers: { host: 'cozy.sunshade.icu' },
+    });
+    const res = await GET(req);
+    const body = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(body.build?.buildTime).toBe('2026-12-07T20:00:00.000Z');
+    expect(body.deploymentTimestamp).toBe('2026-12-07T20:00:00.000Z');
   });
 });
