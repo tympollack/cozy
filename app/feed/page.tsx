@@ -20,7 +20,7 @@ export default async function FeedPage() {
   const { posts, nextCursor } = await getFeed();
 
   return (
-    <div className="cozy-page-bg flex-1 relative overflow-hidden w-full flex flex-col items-center px-4 pt-6 pb-6">
+    <div className="cozy-page-bg min-h-0 flex-1 relative overflow-hidden w-full flex flex-col items-center px-4 pt-4 sm:pt-6 pb-4 sm:pb-6">
       {/* Heading */}
       <div className="w-full max-w-lg mb-4 text-center space-y-3">
         <div>

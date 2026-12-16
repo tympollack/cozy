@@ -1,11 +1,17 @@
 import React from 'react';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { invalidateUserAvatarCache, primeUserAvatarCache } from '@digitalcanopy/ui';
 import { FeedPostCard } from '@/components/FeedPostCard';
 import { ProfileHeader } from '@/app/profile/ProfileHeader';
 import { getAvatarStudioUrl } from '@/lib/env';
 import type { FeedPost } from '@/store/useCozyStore';
+import {
+  MOBILE_VIEWPORTS,
+  simulateMobileViewport,
+  resetSimulatedViewport,
+  assertMobileViewportClean,
+} from '@/tests/mocks/viewport';
 
 vi.mock('next/link', () => ({
   default: ({ children, href, ...props }: any) => (
@@ -47,7 +53,12 @@ describe('Cozy AvatarChip Integration (TASK-AVATAR-COZY-HUB-WIRED)', () => {
     invalidateUserAvatarCache();
   });
 
-  it('renders pre-rendered AvatarChip on FeedPostCard with zero canvas nodes', () => {
+  afterEach(() => {
+    resetSimulatedViewport();
+  });
+
+  it('renders pre-rendered AvatarChip on FeedPostCard with zero canvas nodes and no mobile overflow', () => {
+    simulateMobileViewport('iphoneSECompact');
     primeUserAvatarCache('user-abc-123', {
       chip: 'https://assets.sunshade.icu/renders/user-abc-123/12/chip.webp',
       profile: 'https://assets.sunshade.icu/renders/user-abc-123/12/profile.webp',
@@ -63,6 +74,9 @@ describe('Cozy AvatarChip Integration (TASK-AVATAR-COZY-HUB-WIRED)', () => {
     expect(img.src).toBe('https://assets.sunshade.icu/renders/user-abc-123/12/chip.webp');
     fireEvent.load(img);
     expect(img.className).toContain('opacity-100');
+    expect(() =>
+      assertMobileViewportClean(container.firstElementChild!, MOBILE_VIEWPORTS.iphoneSECompact)
+    ).not.toThrow();
   });
 
   it('renders AvatarChip and environment-aware Edit Avatar CTA in ProfileHeader', () => {

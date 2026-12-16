@@ -69,7 +69,7 @@ export function FeedSwiper({ initialPosts, initialCursor, isAuthenticated = fals
 
     dragStartRef.current = { x: e.clientX, y: e.clientY };
     setIsDragging(true);
-    cardRef.current?.setPointerCapture(e.pointerId);
+    cardRef.current?.setPointerCapture?.(e.pointerId);
   }, []);
 
   const onPointerMove = useCallback((e: React.PointerEvent) => {
@@ -96,27 +96,6 @@ export function FeedSwiper({ initialPosts, initialCursor, isAuthenticated = fals
     setIsDragging(false);
   }, [isDragging, dragX, dismiss]);
 
-  // --- Empty state & Auth gating ---
-  const hitAuthLimit = !isAuthenticated && currentIndex >= 7;
-
-  if (hitAuthLimit) {
-    return (
-      <div className="flex flex-col items-center justify-center w-full max-w-sm mt-12 px-6 text-center">
-        <Home className="w-12 h-12 text-[--cozy-bark] mb-4 opacity-50" />
-        <h2 className="text-xl font-800 text-[--cozy-bark] mb-2">Sign in to see more</h2>
-        <p className="text-[--cozy-muted] mb-8">
-          Join Cozy to keep swiping, share your own space, and cheer on others!
-        </p>
-        <a 
-          href="/login?next=/feed"
-          className="bg-[--cozy-bark] text-white px-8 py-3 rounded-full font-700 shadow-md hover:scale-105 transition-transform"
-        >
-          Sign in with Sunshade Hub
-        </a>
-      </div>
-    );
-  }
-
   // --- Cheer handler ---
   const handleCheer = useCallback(async (postId: string) => {
     const result = await cheerPost(postId);
@@ -125,10 +104,31 @@ export function FeedSwiper({ initialPosts, initialCursor, isAuthenticated = fals
     }
   }, [setPoints]);
 
+  // --- Empty state & Auth gating ---
+  const hitAuthLimit = !isAuthenticated && currentIndex >= 7;
+
+  if (hitAuthLimit) {
+    return (
+      <div className="flex-1 min-h-0 overflow-y-auto flex flex-col items-center justify-center w-full max-w-sm py-6 px-6 text-center">
+        <Home className="w-12 h-12 text-[--cozy-bark] mb-4 opacity-50" />
+        <h2 className="text-xl font-800 text-[--cozy-bark] mb-2">Sign in to see more</h2>
+        <p className="text-[--cozy-muted] mb-8">
+          Join Cozy to keep swiping, share your own space, and cheer on others!
+        </p>
+        <a 
+          href="/login?next=/feed"
+          className="inline-flex min-h-11 items-center justify-center bg-[--cozy-bark] text-white px-8 py-3 rounded-full font-700 shadow-md hover:scale-105 transition-transform"
+        >
+          Sign in with Sunshade Hub
+        </a>
+      </div>
+    );
+  }
+
   // --- Empty state ---
   if (isEmpty && visiblePosts.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center gap-6 py-20 text-center">
+      <div className="flex-1 min-h-0 overflow-y-auto flex flex-col items-center justify-center gap-6 py-8 sm:py-16 px-4 text-center">
         <div className="text-6xl" role="img" aria-label="House">🏡</div>
         <div>
           <h2 className="text-xl font-700 text-[--cozy-bark] mb-2">You've seen it all!</h2>
@@ -153,7 +153,7 @@ export function FeedSwiper({ initialPosts, initialCursor, isAuthenticated = fals
   // --- Loading skeleton ---
   if (visiblePosts.length === 0) {
     return (
-      <div className="card-stack mx-auto">
+      <div className="card-stack w-full min-h-0 mx-auto">
         {[...Array(3)].map((_, i) => (
           <div
             key={i}
@@ -169,11 +169,14 @@ export function FeedSwiper({ initialPosts, initialCursor, isAuthenticated = fals
   }
 
   return (
-    <div className="w-full max-w-lg mx-auto flex-1 flex flex-col items-center justify-center gap-6 overflow-hidden w-full relative">
+    <div
+      data-testid="feed-swiper-container"
+      className="w-full max-w-lg mx-auto flex-1 min-h-0 flex flex-col items-center justify-center gap-3 sm:gap-5 overflow-hidden relative"
+    >
       {/* Card stack */}
       <div
         id="feed-card-stack"
-        className="card-stack"
+        className="card-stack w-full min-h-0"
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerLeave={onPointerUp}
@@ -212,7 +215,7 @@ export function FeedSwiper({ initialPosts, initialCursor, isAuthenticated = fals
         <button
           id="feed-skip-btn"
           onClick={dismiss}
-          className="min-h-8 py-2 text-sm text-[--cozy-muted] hover:text-[--cozy-rust] transition-colors
+          className="min-h-9 py-2 text-sm text-[--cozy-muted] hover:text-[--cozy-rust] transition-colors
             flex items-center gap-1.5 underline underline-offset-4"
           aria-label="Skip to next post"
         >

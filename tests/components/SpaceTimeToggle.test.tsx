@@ -1,11 +1,17 @@
 import React from 'react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ShellNook } from '@/components/ShellNook';
 import { PostCard } from '@/components/PostCard';
 import type { UserPost, FeedPost } from '@/store/useCozyStore';
 import type { ShellSlot } from '@/config/shellDefinitions';
+import {
+  MOBILE_VIEWPORTS,
+  simulateMobileViewport,
+  resetSimulatedViewport,
+  assertMobileViewportClean,
+} from '@/tests/mocks/viewport';
 
 const mockSlot: ShellSlot = {
   id: 'attic_study',
@@ -40,6 +46,10 @@ const mockFeedPost: FeedPost = {
 describe('Time-Aware Default & Interactive Light/Dark View Toggle', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    resetSimulatedViewport();
   });
 
   describe('ShellNook Toggle Integration', () => {
@@ -140,8 +150,9 @@ describe('Time-Aware Default & Interactive Light/Dark View Toggle', () => {
   });
 
   describe('PostCard / FeedPostCard Toggle Integration', () => {
-    it('renders interactive day/night toggle button on dual capture feed post', () => {
-      render(
+    it('renders interactive day/night toggle button on dual capture feed post without mobile overflow', () => {
+      simulateMobileViewport('iphoneSECompact');
+      const { container } = render(
         <PostCard
           post={mockFeedPost}
           onCheer={vi.fn()}
@@ -150,12 +161,16 @@ describe('Time-Aware Default & Interactive Light/Dark View Toggle', () => {
 
       const toggleBtn = screen.getByRole('button', { name: /Switch to (evening|daytime) view/i });
       expect(toggleBtn).toBeInTheDocument();
+      expect(() =>
+        assertMobileViewportClean(container.firstElementChild!, MOBILE_VIEWPORTS.iphoneSECompact)
+      ).not.toThrow();
     });
 
     it('toggles between day and night mode on click', async () => {
+      simulateMobileViewport('iphone14');
       const user = userEvent.setup();
 
-      render(
+      const { container } = render(
         <PostCard
           post={mockFeedPost}
           onCheer={vi.fn()}
@@ -169,6 +184,9 @@ describe('Time-Aware Default & Interactive Light/Dark View Toggle', () => {
 
       const newText = toggleBtn.textContent;
       expect(newText).not.toBe(initialText);
+      expect(() =>
+        assertMobileViewportClean(container.firstElementChild!, MOBILE_VIEWPORTS.iphone14)
+      ).not.toThrow();
     });
   });
 });
