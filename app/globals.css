@@ -105,10 +105,12 @@ body {
 }
 
 /* ─── Utility classes ─────────────────────────────────────────────────────── */
-.cozy-page-bg {
-  background: var(--cozy-bg-gradient);
-  min-height: 100vh;
-  color: var(--cozy-text-primary);
+@layer components {
+  .cozy-page-bg {
+    background: var(--cozy-bg-gradient);
+    min-height: 100vh;
+    color: var(--cozy-text-primary);
+  }
 }
 
 .cozy-glass {
@@ -193,6 +195,7 @@ body {
   width: 100%;
   max-width: 400px;
   flex: 1;
+  min-height: 320px;
 }
 
 .swipe-card {

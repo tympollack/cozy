@@ -164,19 +164,19 @@ export function PostCard({ post, onCheer, currentUserId, style, className = '' }
     <div
       ref={containerRef}
       style={style}
-      className={`relative w-full h-full max-w-md mx-auto bg-stone-900 text-stone-100 overflow-hidden flex flex-col justify-between p-4 font-sans select-none rounded-3xl border border-white/10 shadow-2xl ${className}`}
+      className={`relative w-full h-full min-h-0 max-w-md mx-auto bg-stone-900 text-stone-100 overflow-hidden flex flex-col justify-between p-3 sm:p-4 font-sans select-none rounded-3xl border border-white/10 shadow-2xl ${className}`}
     >
       {/* ── 1. TOP FLOATING GLASS HEADER ───────────────────────────────── */}
-      <div className="z-20 flex items-center justify-between w-full p-3 rounded-2xl bg-white/10 dark:bg-black/30 backdrop-blur-md border border-white/20 shadow-lg">
-        <div className="flex items-center space-x-2">
-          <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse" />
-          <span className="text-xs font-semibold tracking-wide text-amber-200 uppercase">
+      <div className="z-20 flex items-center justify-between gap-2 w-full min-w-0 p-2.5 sm:p-3 rounded-2xl bg-white/10 dark:bg-black/30 backdrop-blur-md border border-white/20 shadow-lg">
+        <div className="flex items-center space-x-2 min-w-0 flex-1">
+          <span className="w-2.5 h-2.5 shrink-0 rounded-full bg-amber-400 animate-pulse" />
+          <span className="text-xs font-semibold tracking-wide text-amber-200 uppercase truncate">
             📍 {geohashDisplay} · {groupDisplay}
           </span>
         </div>
 
         {/* Vibe Check Badge */}
-        <div className="flex items-center space-x-1 px-2.5 py-1 rounded-full bg-white/20 border border-white/30 text-xs font-medium backdrop-blur-md">
+        <div className="shrink-0 flex items-center space-x-1 px-2.5 py-1 rounded-full bg-white/20 border border-white/30 text-xs font-medium backdrop-blur-md whitespace-nowrap">
           <span>{vibeStatus.icon}</span>
           <span>{vibeStatus.label}</span>
         </div>
@@ -214,9 +214,59 @@ export function PostCard({ post, onCheer, currentUserId, style, className = '' }
           />
         )}
 
+        {/* Shoppable / Maker Pins */}
+        {(post.item_pins || []).map((pin) => {
+          const openLeft = pin.x_percent > 55;
+          return (
+            <div
+              key={pin.id}
+              style={{ top: `${pin.y_percent}%`, left: `${pin.x_percent}%` }}
+              className="absolute z-10 -translate-x-1/2 -translate-y-1/2 group pointer-events-auto"
+            >
+              <span className="relative flex h-5 w-5 cursor-pointer">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-5 w-5 bg-amber-500 border-2 border-white shadow-md" />
+              </span>
+              {/* Popover Card on Hover/Tap */}
+              <div
+                className={`hidden group-hover:flex absolute ${
+                  openLeft ? 'right-6' : 'left-6'
+                } top-1/2 -translate-y-1/2 w-48 max-w-[calc(100vw-4rem)] p-2.5 rounded-xl bg-black/85 backdrop-blur-md border border-amber-500/40 text-left flex-col text-xs shadow-2xl z-40`}
+              >
+                <span className="font-bold text-amber-300 truncate">{pin.title}</span>
+                {pin.url && (
+                  <a
+                    href={pin.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-1 text-amber-400 font-mono font-bold hover:underline flex items-center gap-1"
+                  >
+                    Shop Item ↗
+                  </a>
+                )}
+              </div>
+            </div>
+          );
+        })}
+
+        {/* Grumpy Cloud (toxic users only) */}
+        {post.is_toxic && <GrumpyCloudOverlay />}
+
+        {/* Sticker Layer */}
+        {post.stickers.length > 0 && (
+          <div className="absolute inset-0 pointer-events-none z-20">
+            {post.stickers.map((sticker) => (
+              <StickerLayer key={sticker.id} sticker={sticker} postId={post.id} />
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* ── 3. BOTTOM FLOATING CONTROLS & ACTION BAR ───────────────────── */}
+      <div className="z-20 flex flex-col gap-2 w-full min-w-0 pointer-events-none">
         {/* Sun/Moon Toggle Pill for Dual Captures */}
         {hasDualCaptures && (
-          <div className="absolute bottom-28 right-4 z-20 pointer-events-auto">
+          <div className="self-end pointer-events-auto">
             <button
               type="button"
               onClick={(e) => {
@@ -225,7 +275,7 @@ export function PostCard({ post, onCheer, currentUserId, style, className = '' }
                 setViewMode((prev) => (prev === 'light' ? 'dark' : 'light'));
               }}
               aria-label={`Switch to ${viewMode === 'light' ? 'evening' : 'daytime'} view`}
-              className="flex items-center gap-1.5 min-h-8 px-3 py-2 rounded-full bg-stone-950/75 hover:bg-stone-900/95 backdrop-blur-md border border-amber-400/40 text-white shadow-xl transition-all active:scale-95 cursor-pointer"
+              className="flex items-center gap-1.5 min-h-9 px-3 py-1.5 rounded-full bg-stone-950/75 hover:bg-stone-900/95 backdrop-blur-md border border-amber-400/40 text-white shadow-xl transition-all active:scale-95 cursor-pointer whitespace-nowrap"
             >
               {viewMode === 'light' ? (
                 <>
@@ -242,126 +292,89 @@ export function PostCard({ post, onCheer, currentUserId, style, className = '' }
           </div>
         )}
 
-        {/* Shoppable / Maker Pins */}
-        {(post.item_pins || []).map((pin) => (
-          <div
-            key={pin.id}
-            style={{ top: `${pin.y_percent}%`, left: `${pin.x_percent}%` }}
-            className="absolute z-10 -translate-x-1/2 -translate-y-1/2 group pointer-events-auto"
-          >
-            <span className="relative flex h-5 w-5 cursor-pointer">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-5 w-5 bg-amber-500 border-2 border-white shadow-md" />
-            </span>
-            {/* Popover Card on Hover/Tap */}
-            <div className="hidden group-hover:flex absolute left-6 top-1/2 -translate-y-1/2 w-48 p-2.5 rounded-xl bg-black/85 backdrop-blur-md border border-amber-500/40 text-left flex-col text-xs shadow-2xl z-40">
-              <span className="font-bold text-amber-300 truncate">{pin.title}</span>
-              {pin.url && (
-                <a
-                  href={pin.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-1 text-amber-400 font-mono font-bold hover:underline flex items-center gap-1"
-                >
-                  Shop Item ↗
-                </a>
-              )}
+        <div
+          data-interactive="true"
+          className="w-full min-w-0 p-3 sm:p-4 rounded-3xl bg-white/10 dark:bg-black/40 backdrop-blur-xl border border-white/20 shadow-2xl flex flex-col space-y-2.5 sm:space-y-3 pointer-events-auto"
+        >
+          {/* Post Caption & Author AvatarChip */}
+          <div className="flex items-center gap-2.5 min-w-0">
+            <AvatarChip
+              userId={post.user_id}
+              displayName={`neighbor_${post.user_id ? post.user_id.slice(0, 6) : 'creator'}`}
+              size="sm"
+              testID={`feed-post-avatar-${post.id}`}
+              className="shrink-0 border-amber-400/50"
+            />
+            <div className="min-w-0 flex-1 text-sm text-stone-100 font-medium line-clamp-2">
+              <span className="font-bold text-amber-300">
+                @neighbor_{post.user_id ? post.user_id.slice(0, 6) : 'creator'}:{' '}
+              </span>
+              Shared a beautiful sanctuary. Rest up and stay cozy.
             </div>
           </div>
-        ))}
 
-        {/* Grumpy Cloud (toxic users only) */}
-        {post.is_toxic && <GrumpyCloudOverlay />}
+          {/* Action Controls */}
+          <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 pt-1">
+            {/* Cheer Button */}
+            <motion.button
+              id={`cheer-btn-${post.id}`}
+              onClick={handleCheer}
+              disabled={cheered || cheering}
+              aria-label={`Cheer this post (${cheerCount})`}
+              whileTap={{ scale: 0.95 }}
+              className={`flex min-h-9 items-center space-x-1.5 sm:space-x-2 px-3 sm:px-4 py-1.5 rounded-full font-bold text-xs shadow-lg transition-all cursor-pointer whitespace-nowrap ${
+                cheered
+                  ? 'bg-rose-500 text-white'
+                  : 'bg-amber-500/80 hover:bg-amber-500 text-stone-950'
+              }`}
+            >
+              <span>✨ Cheer</span>
+              <span className="bg-stone-950/20 px-1.5 py-0.5 rounded-full text-[10px]">
+                {cheerCount}
+              </span>
+            </motion.button>
 
-        {/* Sticker Layer */}
-        {post.stickers.length > 0 && (
-          <div className="absolute inset-0 pointer-events-none z-20">
-            {post.stickers.map((sticker) => (
-              <StickerLayer key={sticker.id} sticker={sticker} postId={post.id} />
-            ))}
+            {/* Decorate Button */}
+            <Link
+              href={`/post/${post.id}`}
+              className="flex min-h-9 items-center space-x-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/30 text-xs font-bold text-amber-200 transition-all active:scale-95 shadow-sm cursor-pointer whitespace-nowrap"
+              title="Decorate with Stickers & View Space"
+            >
+              <Sparkles size={13} className="text-amber-300" />
+              <span>Decorate</span>
+            </Link>
+
+            {/* Send Warmth Button */}
+            <button
+              onClick={() => setShowWarmthModal(true)}
+              className="flex min-h-9 items-center space-x-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-semibold text-stone-200 transition-all active:scale-95 cursor-pointer whitespace-nowrap"
+            >
+              <span>☕ Warmth</span>
+            </button>
+
+            {/* Calling Card Button */}
+            <button
+              onClick={() => alert('Calling card sent to mailbox!')}
+              className="flex min-w-9 min-h-9 items-center justify-center p-2 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-xs text-stone-300 transition-all active:scale-95 cursor-pointer"
+              title="Leave a Calling Card"
+            >
+              <Mail size={15} />
+            </button>
           </div>
-        )}
-      </div>
-
-      {/* ── 3. BOTTOM FLOATING ACTION BAR ──────────────────────────────── */}
-      <div
-        data-interactive="true"
-        className="z-20 w-full p-4 rounded-3xl bg-white/10 dark:bg-black/40 backdrop-blur-xl border border-white/20 shadow-2xl flex flex-col space-y-3 pointer-events-auto"
-      >
-        {/* Post Caption & Author AvatarChip */}
-        <div className="flex items-center gap-2.5">
-          <AvatarChip
-            userId={post.user_id}
-            displayName={`neighbor_${post.user_id ? post.user_id.slice(0, 6) : 'creator'}`}
-            size="sm"
-            testID={`feed-post-avatar-${post.id}`}
-            className="shrink-0 border-amber-400/50"
-          />
-          <div className="min-w-0 text-sm text-stone-100 font-medium line-clamp-2">
-            <span className="font-bold text-amber-300">
-              @neighbor_{post.user_id ? post.user_id.slice(0, 6) : 'creator'}:{' '}
-            </span>
-            Shared a beautiful sanctuary. Rest up and stay cozy.
-          </div>
-        </div>
-
-        {/* Action Controls */}
-        <div className="flex items-center justify-between pt-1">
-          {/* Cheer Button */}
-          <motion.button
-            id={`cheer-btn-${post.id}`}
-            onClick={handleCheer}
-            disabled={cheered || cheering}
-            aria-label={`Cheer this post (${cheerCount})`}
-            whileTap={{ scale: 0.95 }}
-            className={`flex items-center space-x-2 px-4 py-2 rounded-full font-bold text-xs shadow-lg transition-all cursor-pointer ${
-              cheered
-                ? 'bg-rose-500 text-white'
-                : 'bg-amber-500/80 hover:bg-amber-500 text-stone-950'
-            }`}
-          >
-            <span>✨ Cheer</span>
-            <span className="bg-stone-950/20 px-1.5 py-0.5 rounded-full text-[10px]">
-              {cheerCount}
-            </span>
-          </motion.button>
-
-          {/* Decorate Button */}
-          <Link
-            href={`/post/${post.id}`}
-            className="flex min-h-9 items-center space-x-1.5 px-3 py-2 rounded-full bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/30 text-xs font-bold text-amber-200 transition-all active:scale-95 shadow-sm cursor-pointer"
-            title="Decorate with Stickers & View Space"
-          >
-            <Sparkles size={13} className="text-amber-300" />
-            <span>Decorate</span>
-          </Link>
-
-          {/* Send Warmth Button */}
-          <button
-            onClick={() => setShowWarmthModal(true)}
-            className="flex items-center space-x-2 px-3 py-2 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-semibold text-stone-200 transition-all active:scale-95 cursor-pointer"
-          >
-            <span>☕ Warmth</span>
-          </button>
-
-          {/* Calling Card Button */}
-          <button
-            onClick={() => alert('Calling card sent to mailbox!')}
-            className="p-2.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-xs text-stone-300 transition-all active:scale-95 cursor-pointer"
-            title="Leave a Calling Card"
-          >
-            <Mail size={15} />
-          </button>
         </div>
       </div>
 
       {/* ── Send Warmth Modal ────────────────────────────────────────── */}
       {showWarmthModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md">
-          <div className="w-full max-w-sm rounded-3xl p-6 cozy-glass border border-amber-500/30 shadow-2xl space-y-4 text-center">
+          <div className="w-full max-w-sm max-h-[85dvh] overflow-y-auto rounded-3xl p-5 sm:p-6 cozy-glass border border-amber-500/30 shadow-2xl space-y-4 text-center">
             <div className="flex items-center justify-between border-b border-amber-500/20 pb-2">
               <h3 className="text-sm font-800 text-[--cozy-bark]">Send Porch Warmth</h3>
-              <button onClick={() => setShowWarmthModal(false)} className="text-[--cozy-muted]">
+              <button
+                onClick={() => setShowWarmthModal(false)}
+                aria-label="Close Send Porch Warmth modal"
+                className="flex min-w-8 min-h-8 items-center justify-center rounded-full text-[--cozy-muted]"
+              >
                 <X size={16} />
               </button>
             </div>
@@ -378,28 +391,28 @@ export function PostCard({ post, onCheer, currentUserId, style, className = '' }
               <div className="grid grid-cols-4 gap-2 pt-2">
                 <button
                   onClick={() => handleSendWarmthItem('tea')}
-                  className="flex flex-col items-center gap-1 p-3 rounded-2xl bg-white/10 border border-white/20 hover:bg-white/20 text-xs"
+                  className="flex flex-col items-center justify-center gap-1 min-h-14 p-2 sm:p-3 rounded-2xl bg-white/10 border border-white/20 hover:bg-white/20 text-xs"
                 >
                   <span className="text-2xl">☕</span>
                   <span className="text-[10px] text-amber-200">Tea</span>
                 </button>
                 <button
                   onClick={() => handleSendWarmthItem('blanket')}
-                  className="flex flex-col items-center gap-1 p-3 rounded-2xl bg-white/10 border border-white/20 hover:bg-white/20 text-xs"
+                  className="flex flex-col items-center justify-center gap-1 min-h-14 p-2 sm:p-3 rounded-2xl bg-white/10 border border-white/20 hover:bg-white/20 text-xs"
                 >
                   <span className="text-2xl">🧧</span>
                   <span className="text-[10px] text-amber-200">Blanket</span>
                 </button>
                 <button
                   onClick={() => handleSendWarmthItem('candle')}
-                  className="flex flex-col items-center gap-1 p-3 rounded-2xl bg-white/10 border border-white/20 hover:bg-white/20 text-xs"
+                  className="flex flex-col items-center justify-center gap-1 min-h-14 p-2 sm:p-3 rounded-2xl bg-white/10 border border-white/20 hover:bg-white/20 text-xs"
                 >
                   <span className="text-2xl">🕯️</span>
                   <span className="text-[10px] text-amber-200">Candle</span>
                 </button>
                 <button
                   onClick={() => handleSendWarmthItem('flower')}
-                  className="flex flex-col items-center gap-1 p-3 rounded-2xl bg-white/10 border border-white/20 hover:bg-white/20 text-xs"
+                  className="flex flex-col items-center justify-center gap-1 min-h-14 p-2 sm:p-3 rounded-2xl bg-white/10 border border-white/20 hover:bg-white/20 text-xs"
                 >
                   <span className="text-2xl">🌸</span>
                   <span className="text-[10px] text-amber-200">Flower</span>

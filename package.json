@@ -14,14 +14,14 @@
     "test:dom": "vitest run --project dom",
     "test:changed": "vitest run --changed",
     "test:coverage": "vitest run --coverage",
-    "dod:ui": "node scripts/ui-audit-harness.mjs --routes /,/feed,/groups"
+    "dod:ui": "node scripts/ui-audit-harness.mjs --routes /,/feed,/groups --viewports mobile:375x667,landscape:800x500,desktop:1280x800"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1087.0",
     "@digitalcanopy/analytics": "^0.3.0",
     "@digitalcanopy/assets": "^1.1.0",
-    "@digitalcanopy/health": "^0.2.0",
-    "@digitalcanopy/ui": "^0.3.0",
+    "@digitalcanopy/health": "^0.2.1",
+    "@digitalcanopy/ui": "^0.4.2",
     "@supabase/ssr": "^0.12.3",
     "@supabase/supabase-js": "^2.110.5",
     "framer-motion": "^12.42.2",
