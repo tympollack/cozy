@@ -8,7 +8,7 @@ const MOCK_SUPABASE_PORT = Number(MOCK_SUPABASE_URL.port || 3999);
 const MOCK_AUTH_STORAGE_KEY = `sb-${MOCK_SUPABASE_URL.hostname.split('.')[0]}-auth-token`;
 const ACCESS_TOKEN = 'cozy-ui-audit-access-token';
 const PROTECTED_ROUTES = new Set(
-  (process.env.COZY_UI_AUDIT_PROTECTED_ROUTES || '/groups')
+  (process.env.COZY_UI_AUDIT_PROTECTED_ROUTES || '/groups,/feed')
     .split(',')
     .map((route) => route.trim())
     .filter(Boolean),
@@ -75,6 +75,26 @@ function createAuditSupabaseMock() {
 
     if (url.pathname.startsWith('/auth/v1/')) {
       writeJson(res, 200, {});
+      return;
+    }
+
+    if (url.pathname === '/rest/v1/rpc/fetch_feed') {
+      writeJson(res, 200, [
+        {
+          id: 'audit-dual-post-1',
+          user_id: auditUser.id,
+          light_img_url: '/images/habitats/cottage.jpg',
+          dark_img_url: '/images/interiors/cottage.jpg',
+          obfuscated_location_hash: '9q8yy',
+          cheer_count: 5,
+          has_cheered: false,
+          is_toxic: false,
+          stickers: [],
+          item_pins: [],
+          created_at: '2026-12-01T00:00:00.000Z',
+          claimed_by_user_id: null,
+        },
+      ]);
       return;
     }
 

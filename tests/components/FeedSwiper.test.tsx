@@ -55,11 +55,14 @@ function makePost(index: number, overrides: Partial<FeedPost> = {}): FeedPost {
   };
 }
 
-function renderViewportLockedFeed(posts: FeedPost[], options: { isAuthenticated?: boolean; cursor?: string | null } = {}) {
+function renderViewportLockedFeed(
+  posts: FeedPost[],
+  options: { isAuthenticated?: boolean; cursor?: string | null; showProgressPill?: boolean } = {}
+) {
   return render(
     <div className="h-[100dvh] w-full flex flex-col overflow-hidden">
       <main className="flex-1 min-h-0 flex flex-col relative overflow-y-auto w-full pt-14">
-        <div className="cozy-page-bg min-h-0 flex-1 relative overflow-hidden w-full flex flex-col items-center px-4 pt-4 sm:pt-6 pb-4 sm:pb-6">
+        <div className="cozy-page-bg min-h-full flex-1 relative overflow-x-hidden w-full flex flex-col items-center px-4 pt-4 sm:pt-6 pb-4 sm:pb-6">
           <div className="w-full max-w-lg mb-4 text-center space-y-3">
             <div>
               <h1 className="text-2xl font-800 text-[--cozy-bark]">Your Feed</h1>
@@ -67,6 +70,11 @@ function renderViewportLockedFeed(posts: FeedPost[], options: { isAuthenticated?
                 Swipe through cozy spaces near and far ✨
               </p>
             </div>
+            {options.showProgressPill && (
+              <div data-testid="circadian-pill-slot" className="flex justify-center">
+                <span>Morning light window</span>
+              </div>
+            )}
           </div>
           <FeedSwiper
             initialPosts={posts}
@@ -113,14 +121,14 @@ describe('FeedSwiper Viewport Lock & Overflow Boundary Suite (TASK-COZY-RETROFIT
     expect(() => assertMobileViewportClean(container.firstElementChild!, preset)).not.toThrow();
   });
 
-  it('clips horizontal swipe drag transforms inside overflow-hidden swiper container', () => {
+  it('clips horizontal swipe drag transforms inside overflow-x-hidden swiper container', () => {
     const preset = MOBILE_VIEWPORTS.iphoneSECompact;
     simulateMobileViewport(preset);
     const posts = [makePost(1), makePost(2)];
 
     const { container } = renderViewportLockedFeed(posts);
     const swiperContainer = screen.getByTestId('feed-swiper-container');
-    expect(swiperContainer.className).toContain('overflow-hidden');
+    expect(swiperContainer.className).toContain('overflow-x-hidden');
     expect(swiperContainer.className).toContain('min-h-0');
 
     const stack = document.getElementById('feed-card-stack')!;
@@ -174,6 +182,24 @@ describe('FeedSwiper Viewport Lock & Overflow Boundary Suite (TASK-COZY-RETROFIT
     expect(() => assertMobileViewportClean(container.firstElementChild!, preset)).not.toThrow();
   });
 
+  it('preserves card stack min-height and allows outer main scroll on short landscape screens (800x500)', () => {
+    const shortLandscape = {
+      name: 'Short Landscape Window',
+      width: 800,
+      height: 500,
+      deviceScaleFactor: 1,
+      isMobile: false,
+      hasTouch: false,
+    };
+    simulateMobileViewport(shortLandscape);
+    const posts = [makePost(1), makePost(2)];
+
+    const { container } = renderViewportLockedFeed(posts, { showProgressPill: true });
+    const stack = document.getElementById('feed-card-stack')!;
+    expect(stack.className).toContain('min-h-[320px]');
+    expect(() => assertMobileViewportClean(container.firstElementChild!, shortLandscape)).not.toThrow();
+  });
+
   it('keeps loading skeleton bounded within mobile viewport when feed is empty and loading', () => {
     const preset = MOBILE_VIEWPORTS.iphoneSECompact;
     simulateMobileViewport(preset);
@@ -181,7 +207,7 @@ describe('FeedSwiper Viewport Lock & Overflow Boundary Suite (TASK-COZY-RETROFIT
     const { container } = renderViewportLockedFeed([]);
     const skeletonStack = container.querySelector('.card-stack');
     expect(skeletonStack).toBeInTheDocument();
-    expect(skeletonStack?.className).toContain('min-h-0');
+    expect(skeletonStack?.className).toContain('min-h-[320px]');
     expect(() => assertMobileViewportClean(container.firstElementChild!, preset)).not.toThrow();
   });
 });

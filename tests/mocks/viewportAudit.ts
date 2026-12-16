@@ -342,16 +342,54 @@ export function auditMobileViewportBoundaries(
 
     const locksHeight =
       tokens.includes('h-[100dvh]') ||
-      (tokens.includes('overflow-hidden') && (tokens.includes('flex-1') || tokens.includes('h-full')));
+      ((tokens.includes('overflow-hidden') || tokens.includes('overflow-x-hidden')) &&
+        (tokens.includes('flex-1') || tokens.includes('h-full')));
     if (locksHeight && tokens.includes('cozy-page-bg')) {
       const overridesMinHeight =
-        tokens.includes('min-h-0') || tokens.includes('!min-h-0') || style?.minHeight === '0px';
+        tokens.includes('min-h-0') ||
+        tokens.includes('!min-h-0') ||
+        tokens.includes('min-h-full') ||
+        style?.minHeight === '0px';
       if (!overridesMinHeight) {
         violations.push({
           category: 'viewport-lock-breach',
           selector: buildSelector(el),
-          message: `Viewport-locked container uses .cozy-page-bg (min-height: 100vh) without min-h-0 override, causing vertical overflow past ${viewport.height}px`,
+          message: `Viewport-locked container uses .cozy-page-bg (min-height: 100vh) without min-h-0 or min-h-full override, causing vertical overflow past ${viewport.height}px`,
         });
+      }
+    }
+
+    if (tokens.includes('card-stack')) {
+      const stackMinH = getSpacingPx(tokens, 'min-h-') ?? 0;
+      if (stackMinH < 320) {
+        violations.push({
+          category: 'clipped-control',
+          selector: buildSelector(el),
+          message: `Swipe card stack lacks a minimum height >= 320px (got ${stackMinH}px), risking clipped PostCard controls on short screens`,
+        });
+      }
+      if (viewport.height < 600) {
+        let current = el.parentElement;
+        let trapped = false;
+        while (current && current !== root.parentElement) {
+          const aTokens = getActiveClassTokens(current, viewport.width);
+          if (aTokens.includes('overflow-y-auto') || aTokens.includes('overflow-y-scroll')) {
+            break;
+          }
+          if (aTokens.includes('overflow-hidden')) {
+            trapped = true;
+            break;
+          }
+          if (current === root) break;
+          current = current.parentElement;
+        }
+        if (trapped) {
+          violations.push({
+            category: 'clipped-control',
+            selector: buildSelector(el),
+            message: `Swipe card stack is trapped inside an overflow-hidden vertical container at ${viewport.height}px height, preventing outer scroll on short screens`,
+          });
+        }
       }
     }
 

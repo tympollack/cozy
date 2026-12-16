@@ -153,7 +153,7 @@ export function FeedSwiper({ initialPosts, initialCursor, isAuthenticated = fals
   // --- Loading skeleton ---
   if (visiblePosts.length === 0) {
     return (
-      <div className="card-stack w-full min-h-0 mx-auto">
+      <div className="card-stack w-full min-h-[320px] mx-auto">
         {[...Array(3)].map((_, i) => (
           <div
             key={i}
@@ -171,12 +171,12 @@ export function FeedSwiper({ initialPosts, initialCursor, isAuthenticated = fals
   return (
     <div
       data-testid="feed-swiper-container"
-      className="w-full max-w-lg mx-auto flex-1 min-h-0 flex flex-col items-center justify-center gap-3 sm:gap-5 overflow-hidden relative"
+      className="w-full max-w-lg mx-auto flex-1 min-h-0 flex flex-col items-center justify-center gap-3 sm:gap-5 overflow-x-hidden relative"
     >
       {/* Card stack */}
       <div
         id="feed-card-stack"
-        className="card-stack w-full min-h-0"
+        className="card-stack w-full min-h-[320px]"
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerLeave={onPointerUp}

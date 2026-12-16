@@ -121,4 +121,16 @@ describe('Mobile Viewport Simulation Harness (TASK-COZY-VIEWPORT-HARNESS)', () =
     expect(audit.violations.some((v) => v.category === 'swipe-clip-escape')).toBe(true);
     expect(audit.violations.some((v) => v.category === 'undersized-tap-target')).toBe(true);
   });
+
+  it('detects card-stack clipping inside overflow-hidden containers on short landscape viewports', () => {
+    const { container } = render(
+      <div className="overflow-hidden flex flex-col">
+        <div className="card-stack min-h-0" />
+      </div>
+    );
+
+    const audit = auditMobileViewportBoundaries(container.firstElementChild!, { width: 800, height: 500 });
+    expect(audit.passed).toBe(false);
+    expect(audit.violations.some((v) => v.category === 'clipped-control')).toBe(true);
+  });
 });

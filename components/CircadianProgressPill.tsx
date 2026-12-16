@@ -75,7 +75,7 @@ export function CircadianProgressPill({
         <Link
           href="/camera?mode=light"
           data-testid="circadian-light-pending"
-          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-700 transition-all cursor-pointer active:scale-95 ${
+          className={`inline-flex min-h-8 items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-700 transition-all cursor-pointer active:scale-95 ${
             currentPhase === 'light'
               ? 'bg-amber-500 hover:bg-amber-400 text-stone-950 shadow-sm animate-pulse'
               : 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-800 dark:text-amber-300 border border-amber-400/30'
@@ -102,7 +102,7 @@ export function CircadianProgressPill({
         <Link
           href="/camera?mode=dark"
           data-testid="circadian-dark-pending"
-          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-700 transition-all cursor-pointer active:scale-95 ${
+          className={`inline-flex min-h-8 items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-700 transition-all cursor-pointer active:scale-95 ${
             currentPhase === 'dark'
               ? 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm animate-pulse'
               : 'bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-800 dark:text-indigo-300 border border-indigo-400/30'
