@@ -1,5 +1,13 @@
 /** @type {import('next').NextConfig} */
 // @ts-check
+const { createNextSecurityHeaders } = require('@digitalcanopy/security/next');
+const { createSunshadeCspDirectives } = require('@digitalcanopy/security');
+
+const cspDirectives = createSunshadeCspDirectives({
+  environment: 'production',
+  additionalConnectSrc: ['https://*.sunshade.icu', 'wss://*.sunshade.icu', 'https://*.r2.dev'],
+  additionalImgSrc: ['https://*.sunshade.icu', 'https://*.r2.dev'],
+});
 
 // next-pwa ships CJS — require() is intentional here.
 // It injects a webpack plugin, so we build with --webpack flag.
@@ -15,6 +23,15 @@ const nextConfig = {
   reactStrictMode: true,
   outputFileTracingIncludes: {
     '/api/health': ['./package.json', './package-lock.json'],
+  },
+  async headers() {
+    return createNextSecurityHeaders({
+      environment: 'production',
+      csp: cspDirectives,
+      // Keep Report-Only until per-request nonce middleware authorizes Next.js inline bootstrap scripts (TASK-SEC-CSP-ROLLOUT).
+      cspReportOnly: true,
+      hsts: true,
+    });
   },
   transpilePackages: ['@digitalcanopy/ui', '@digitalcanonpy/ui', '@digitalcanopy/supabase'],
   experimental: {

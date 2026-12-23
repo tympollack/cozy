@@ -1,0 +1,5 @@
+# Verified historical false positives: synthetic AES test keys in tests/crypto/crypto.test.ts
+8448497110201e2af96a198daf30b2814b35a52f:tests/crypto/crypto.test.ts:generic-api-key:23
+8448497110201e2af96a198daf30b2814b35a52f:tests/crypto/crypto.test.ts:generic-api-key:71
+96e9c30372163e1b7e417586163888e2154dc6d6:tests/crypto/crypto.test.ts:generic-api-key:23
+96e9c30372163e1b7e417586163888e2154dc6d6:tests/crypto/crypto.test.ts:generic-api-key:73
