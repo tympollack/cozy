@@ -2,17 +2,14 @@
 
 import React, { useState, useTransition, useOptimistic, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Heart, Mail, MailCheck, Clock, Check, XCircle, MessageSquareHeart, Sparkles } from 'lucide-react';
+import { X, Heart, Mail, MailCheck, MessageSquareHeart, Sparkles } from 'lucide-react';
 import { usePathname } from 'next/navigation';
-import {
-  sendCallingCard,
-  acceptCallingCard,
-  declineCallingCard,
-  type PeerStatus,
-  type PendingCard,
-} from '@/app/actions/peerActions';
+import type { PeerStatus, PendingCard } from '@/app/actions/peerActions';
+import { sendCallingCard, respondCallingCard } from '@/app/actions/neighborActions';
 import { getPrivateNotes, type PrivateSupportNote } from '@/app/actions/vibeActions';
+import { useCozyStore } from '@/store/useCozyStore';
 import { playCozyChime, playPaperRustle, playWoodenClick } from '@/lib/audio/soundscape';
+import { CallingCardsTab } from './CallingCardsTab';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -199,77 +196,6 @@ function MailboxBody({
 // ---------------------------------------------------------------------------
 // Sub-component: Pending Card Row in the modal
 // ---------------------------------------------------------------------------
-
-function CallingCardRow({
-  card,
-  onAccept,
-  onDecline,
-  isPending,
-}: {
-  card: PendingCard;
-  onAccept: (peerId: string) => void;
-  onDecline: (peerId: string) => void;
-  isPending: boolean;
-}) {
-  const sentDate = new Date(card.sentAt);
-  const timeAgo = formatTimeAgo(sentDate);
-
-  return (
-    <motion.div
-      layout
-      initial={{ opacity: 0, x: -12 }}
-      animate={{ opacity: 1, x: 0 }}
-      exit={{ opacity: 0, x: 16, height: 0, marginBottom: 0, padding: 0 }}
-      transition={{ duration: 0.22 }}
-      className="flex items-center gap-3 p-3 rounded-2xl border border-[--cozy-amber]/20 bg-white/50"
-    >
-      <div
-        className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 text-base font-800"
-        style={{
-          background: 'linear-gradient(135deg, var(--cozy-amber), var(--cozy-rust))',
-          color: 'white',
-        }}
-      >
-        {card.requesterName.charAt(0).toUpperCase()}
-      </div>
-
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-700 text-[--cozy-bark] truncate">{card.requesterName}</p>
-        <p className="text-[10px] text-[--cozy-muted] flex items-center gap-1 mt-0.5">
-          <Clock size={10} />
-          {timeAgo}
-        </p>
-      </div>
-
-      <div className="flex items-center gap-1.5 flex-shrink-0">
-        <button
-          id={`accept-card-${card.peerId}`}
-          onClick={() => onAccept(card.peerId)}
-          disabled={isPending}
-          title="Accept Calling Card (+5 pts)"
-          className="w-9 h-9 rounded-full flex items-center justify-center
-            bg-[--cozy-gold] text-[--cozy-bark]
-            hover:scale-110 active:scale-95 transition-transform
-            disabled:opacity-50 shadow-sm"
-        >
-          <Check size={16} strokeWidth={2.5} />
-        </button>
-        <button
-          id={`decline-card-${card.peerId}`}
-          onClick={() => onDecline(card.peerId)}
-          disabled={isPending}
-          title="Decline"
-          className="w-9 h-9 rounded-full flex items-center justify-center
-            bg-white text-[--cozy-muted] border border-[--cozy-amber]/30
-            hover:scale-110 active:scale-95 transition-transform
-            disabled:opacity-50 shadow-sm"
-        >
-          <XCircle size={16} />
-        </button>
-      </div>
-    </motion.div>
-  );
-}
 
 function formatTimeAgo(date: Date): string {
   const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
@@ -458,8 +384,10 @@ export function DollhouseMailbox({
     playCozyChime();
     startTransition(async () => {
       removeCard(peerId);
-      const result = await acceptCallingCard(peerId, pathname);
-      if (!result.success) {
+      const result = await respondCallingCard(peerId, true, pathname);
+      if (result.success && typeof result.newPoints === 'number') {
+        useCozyStore.getState().setPoints(result.newPoints);
+      } else if (!result.success) {
         console.error('[Mailbox] Accept failed:', result.error);
       }
     });
@@ -469,7 +397,7 @@ export function DollhouseMailbox({
     playWoodenClick();
     startTransition(async () => {
       removeCard(peerId);
-      const result = await declineCallingCard(peerId, pathname);
+      const result = await respondCallingCard(peerId, false, pathname);
       if (!result.success) {
         console.error('[Mailbox] Decline failed:', result.error);
       }
@@ -483,8 +411,10 @@ export function DollhouseMailbox({
     setHasSent(true);
 
     startTransition(async () => {
-      const result = await sendCallingCard(recipientId, pathname);
-      if (!result.success) {
+      const result = await sendCallingCard(recipientId, undefined, pathname);
+      if (result.success && typeof result.newPoints === 'number') {
+        useCozyStore.getState().setPoints(result.newPoints);
+      } else if (!result.success) {
         setHasSent(false);
         setSendError(result.error ?? 'Something went wrong.');
       }
@@ -682,32 +612,12 @@ export function DollhouseMailbox({
               {/* Cards / Porch Support List */}
               <div className="p-4 space-y-2 max-h-72 overflow-y-auto">
                 {activeTab === 'cards' ? (
-                  <AnimatePresence mode="popLayout">
-                    {optimisticCards.length === 0 ? (
-                      <motion.div
-                        key="empty"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        className="text-center py-8 space-y-2"
-                      >
-                        <Mail size={28} className="mx-auto text-[--cozy-muted] opacity-40" />
-                        <p className="text-sm font-600 text-[--cozy-muted]">All caught up!</p>
-                        <p className="text-xs text-[--cozy-muted] opacity-70">
-                          New Calling Cards will appear here.
-                        </p>
-                      </motion.div>
-                    ) : (
-                      optimisticCards.map((card) => (
-                        <CallingCardRow
-                          key={card.peerId}
-                          card={card}
-                          onAccept={handleAccept}
-                          onDecline={handleDecline}
-                          isPending={isPending}
-                        />
-                      ))
-                    )}
-                  </AnimatePresence>
+                  <CallingCardsTab
+                    cards={optimisticCards}
+                    isPending={isPending}
+                    onAccept={handleAccept}
+                    onDecline={handleDecline}
+                  />
                 ) : (
                   <div className="space-y-2.5">
                     {privateNotes.length === 0 ? (

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { createServerClient } from '@/lib/supabase';
 import { getAvatarStudioUrl } from '@/lib/env';
 import { getUserProfileData } from '@/app/actions/profileActions';
+import { getPendingCallingCards } from '@/app/actions/peerActions';
 import { getPorchDigest } from '@/app/actions/waterfallActions';
 import { getShellDefinition, isSlotInShell } from '@/config/shellDefinitions';
 import { ProfileShell } from '@/components/ProfileShell';
@@ -38,7 +39,10 @@ export default async function ProfilePage() {
     error,
   } = await getUserProfileData(user.id);
 
-  const porchDigest = await getPorchDigest(user.id);
+  const [porchDigest, pendingCards] = await Promise.all([
+    getPorchDigest(user.id),
+    getPendingCallingCards(user.id),
+  ]);
   const headersList = await headers();
   const host = headersList.get('x-forwarded-host') || headersList.get('host') || undefined;
   const avatarStudioUrl = getAvatarStudioUrl(host);
@@ -107,6 +111,9 @@ export default async function ProfilePage() {
                 themesUnlocked={themesUnlocked}
                 posts={posts}
                 isOwner={isOwner}
+                pendingCards={pendingCards}
+                recipientId={user.id}
+                currentUserId={user.id}
                 porchItems={porchDigest.items}
                 vibeStatus={vibeStatus}
               />

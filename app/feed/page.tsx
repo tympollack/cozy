@@ -38,7 +38,12 @@ export default async function FeedPage() {
         )}
       </div>
 
-      <FeedSwiper initialPosts={posts} initialCursor={nextCursor} isAuthenticated={!!user} />
+      <FeedSwiper
+        initialPosts={posts}
+        initialCursor={nextCursor}
+        isAuthenticated={!!user}
+        currentUserId={user?.id ?? null}
+      />
     </div>
   );
 }

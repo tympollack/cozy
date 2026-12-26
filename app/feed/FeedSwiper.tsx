@@ -12,12 +12,13 @@ interface FeedSwiperProps {
   initialPosts: FeedPost[];
   initialCursor: string | null;
   isAuthenticated?: boolean;
+  currentUserId?: string | null;
 }
 
 const CARD_OFFSET = 12;  // px between stacked cards
 const CARD_SCALE  = 0.04; // scale decrement per depth level
 
-export function FeedSwiper({ initialPosts, initialCursor, isAuthenticated = false }: FeedSwiperProps) {
+export function FeedSwiper({ initialPosts, initialCursor, isAuthenticated = false, currentUserId = null }: FeedSwiperProps) {
   const { appendFeed, setFeedCursor, feed, feedCursor, removeFromFeed, setPoints, addPoints } =
     useCozyStore();
 
@@ -203,6 +204,7 @@ export function FeedSwiper({ initialPosts, initialCursor, isAuthenticated = fals
             >
               <PostCard
                 post={post}
+                currentUserId={currentUserId}
                 onCheer={() => handleCheer(post.id)}
               />
             </div>

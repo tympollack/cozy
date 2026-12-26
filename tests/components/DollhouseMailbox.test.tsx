@@ -13,6 +13,12 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/profile/maya',
 }));
 
+vi.mock('@/app/actions/neighborActions', () => ({
+  sendCallingCard: (...args: unknown[]) => mockSendCallingCard(...args),
+  respondCallingCard: (peerId: string, accept: boolean, path?: string) =>
+    accept ? mockAcceptCallingCard(peerId, path) : mockDeclineCallingCard(peerId, path),
+}));
+
 vi.mock('@/app/actions/peerActions', () => ({
   sendCallingCard: (...args: unknown[]) => mockSendCallingCard(...args),
   acceptCallingCard: (...args: unknown[]) => mockAcceptCallingCard(...args),
