@@ -104,4 +104,32 @@ describe('shellActions.unlockShellSlot', () => {
     expect(res.error).toMatch(/already unlocked/i);
     expect(harness.users.get('user-1')?.expansion_tokens).toBe(3);
   });
+
+  it('unlocks room #3 at Cottage tier even when saved unlocked_slots is 1', async () => {
+    const harness = new DatabaseContractHarness();
+    harness.seedUser({
+      id: 'user-cottage',
+      email: 'cottage@example.com',
+      points: 100,
+      role: 'user',
+      expansion_tier: 2,
+      unlocked_slots: 1,
+      expansion_tokens: 1,
+    });
+    const client = harness.createClient({ role: 'authenticated', userId: 'user-cottage' });
+    mockGetUser.mockResolvedValue({ data: { user: { id: 'user-cottage' } }, error: null });
+    mockRpc.mockImplementation(async (name: string, params: Record<string, unknown>) => ({
+      data: await client.rpc(name, params),
+      error: null,
+    }));
+
+    const res = await unlockShellSlot('/profile');
+    expect(res).toEqual({
+      success: true,
+      unlockedSlots: 3,
+      expansionTokens: 0,
+    });
+    expect(harness.users.get('user-cottage')?.unlocked_slots).toBe(3);
+    expect(harness.users.get('user-cottage')?.expansion_tokens).toBe(0);
+  });
 });

@@ -3,6 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ShellNook } from '@/components/ShellNook';
+import { ProfileShellViewport } from '@/components/ProfileShellViewport';
 import { SHELL_DEFINITIONS } from '@/config/shellDefinitions';
 import type { UserPost } from '@/store/useCozyStore';
 
@@ -127,5 +128,42 @@ describe('ShellNook 2.5D Cutaway Rooms', () => {
     expect(unlockBtn).toHaveTextContent('Unlock Room (1 Token)');
     await user.click(unlockBtn);
     expect(onUnlockSlot).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps DollhouseMailbox and porch deck rendered in dollhouse view mode', () => {
+    render(
+      <ProfileShellViewport
+        currentShell={SHELL_DEFINITIONS.default_dollhouse}
+        shellType="default_dollhouse"
+        viewMode="dollhouse"
+        activeSlots={SHELL_DEFINITIONS.default_dollhouse.slots.slice(0, 1)}
+        lockedSlots={SHELL_DEFINITIONS.default_dollhouse.slots.slice(1)}
+        slottedPostMap={new Map()}
+        isOwner={true}
+        peerStatus="none"
+        pendingCards={[]}
+        recipientId="owner-1"
+        currentUserId="owner-1"
+        porchItems={[
+          {
+            id: 'gift-1',
+            senderId: 'friend-1',
+            senderName: 'Sunny',
+            itemType: 'tea',
+            message: 'Stay cozy!',
+            createdAt: new Date().toISOString(),
+          },
+        ]}
+        porchCheerParticles={[]}
+        onPorchGiftClick={vi.fn()}
+        onSelectEmptySlot={vi.fn()}
+        onUnassignPost={vi.fn()}
+        onViewPost={vi.fn()}
+      />
+    );
+
+    expect(screen.getByTestId('shell-viewport-dollhouse')).toBeInTheDocument();
+    expect(screen.getByTestId('dollhouse-porch-deck')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /mailbox/i })).toBeInTheDocument();
   });
 });

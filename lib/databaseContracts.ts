@@ -35,6 +35,7 @@ export interface DbUser {
   email: string;
   points: number;
   role: string;
+  expansion_tier?: number;
   unlocked_slots?: number;
   expansion_tokens?: number;
 }
@@ -288,16 +289,20 @@ export class DatabaseContractHarness {
       if (!user) {
         return { success: false, unlocked_slots: null, expansion_tokens: null, error_message: 'User not found' };
       }
-      const currentSlots = user.unlocked_slots ?? 1;
+      const tier = user.expansion_tier ?? 1;
+      const tierSlots = tier >= 3 ? 4 : tier === 2 ? 2 : 1;
+      const effectiveSlots = Math.max(user.unlocked_slots ?? 1, tierSlots);
       const currentTokens = user.expansion_tokens ?? 0;
-      if (currentSlots >= 4) {
-        return { success: false, unlocked_slots: currentSlots, expansion_tokens: currentTokens, error_message: 'All 4 room slots are already unlocked.' };
+      if (effectiveSlots >= 4) {
+        return { success: false, unlocked_slots: effectiveSlots, expansion_tokens: currentTokens, error_message: 'All 4 room slots are already unlocked.' };
       }
       if (currentTokens < 1) {
-        return { success: false, unlocked_slots: currentSlots, expansion_tokens: currentTokens, error_message: 'You need at least 1 Expansion Token to unlock a new room.' };
+        return { success: false, unlocked_slots: effectiveSlots, expansion_tokens: currentTokens, error_message: 'You need at least 1 Expansion Token to unlock a new room.' };
       }
-      user.unlocked_slots = currentSlots + 1;
+      user.unlocked_slots = Math.min(4, effectiveSlots + 1);
       user.expansion_tokens = currentTokens - 1;
+      const nextTier = user.unlocked_slots >= 3 ? 3 : user.unlocked_slots >= 2 ? 2 : 1;
+      user.expansion_tier = Math.max(tier, nextTier);
       return { success: true, unlocked_slots: user.unlocked_slots, expansion_tokens: user.expansion_tokens, error_message: null };
     }
 

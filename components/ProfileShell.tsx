@@ -43,7 +43,7 @@ interface ProfileShellProps {
   initialShellType: string;
   initialExpansionTier: number;
   initialMilestoneTokens: number;
-  initialUnlockedSlots?: number;
+  initialUnlockedSlots: number;
   initialExpansionTokens?: number;
   themesUnlocked: boolean;
   posts: UserPost[];
@@ -67,7 +67,7 @@ export function ProfileShell({
   initialShellType,
   initialExpansionTier,
   initialMilestoneTokens,
-  initialUnlockedSlots = 1,
+  initialUnlockedSlots,
   initialExpansionTokens = 0,
   themesUnlocked,
   posts: initialPosts,

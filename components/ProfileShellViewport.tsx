@@ -71,18 +71,87 @@ export function ProfileShellViewport({
   onUnassignPost,
   onViewPost,
 }: ProfileShellViewportProps) {
+  const sharedChrome = (
+    <div className="absolute bottom-2 left-3 right-3 z-20 flex items-end justify-between pointer-events-none">
+      <div
+        className="pointer-events-auto"
+        style={{ filter: 'drop-shadow(0 4px 8px rgba(122,79,58,0.25))' }}
+      >
+        {recipientId ? (
+          <DollhouseMailbox
+            isOwner={isOwner}
+            peerStatus={peerStatus}
+            pendingCards={pendingCards}
+            recipientId={recipientId}
+            currentUserId={currentUserId}
+          />
+        ) : null}
+      </div>
+
+      {porchItems && porchItems.length > 0 && (
+        <div
+          data-testid="dollhouse-porch-deck"
+          className="pointer-events-auto flex items-center gap-1.5 px-3 py-1.5 rounded-2xl border border-amber-500/30 backdrop-blur-md relative shadow-lg"
+          style={{
+            background:
+              'linear-gradient(180deg, rgba(84, 50, 32, 0.82) 0%, rgba(54, 30, 18, 0.96) 100%)',
+            boxShadow: '0 4px 12px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.15)',
+          }}
+        >
+          <AnimatePresence>
+            {porchCheerParticles.map((p) => (
+              <motion.div
+                key={p.id}
+                initial={{ opacity: 1, scale: 0.5, x: 0, y: 0 }}
+                animate={{ opacity: 0, scale: 1.25, x: p.x, y: p.y }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.9, ease: 'easeOut' }}
+                className="absolute pointer-events-none text-xs font-bold text-amber-300 drop-shadow-md select-none z-30"
+                style={{ left: '50%', top: '20%' }}
+              >
+                {p.char}
+              </motion.div>
+            ))}
+          </AnimatePresence>
+
+          <span className="text-[10px] font-bold text-amber-200 flex items-center gap-1 mr-0.5 select-none">
+            <span>🏡</span>
+            <span className="hidden sm:inline">Porch:</span>
+          </span>
+
+          <div className="flex items-center gap-1">
+            {porchItems.slice(0, 4).map((gift) => (
+              <motion.button
+                key={gift.id}
+                type="button"
+                whileHover={{ scale: 1.18, y: -2 }}
+                whileTap={{ scale: 0.92 }}
+                onClick={() => onPorchGiftClick(gift)}
+                className="w-7 h-7 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 flex items-center justify-center text-sm shadow-xs cursor-pointer transition-colors"
+                title={`Resting gift from ${gift.senderName}: "${gift.message}"`}
+              >
+                {ITEM_EMOJIS[gift.itemType] || '☕'}
+              </motion.button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
   if (viewMode === 'dollhouse') {
     return (
       <div
         data-testid="shell-viewport-dollhouse"
         data-shell-theme={currentShell.id}
-        className="w-full rounded-3xl overflow-hidden shadow-2xl select-none"
+        className="relative w-full rounded-3xl overflow-hidden shadow-2xl select-none"
         style={{
           background: currentShell.bgGradient,
           border: currentShell.wallBorderStyle,
         }}
       >
         <DollhouseStage theme={shellType} vibeStatus={vibeStatus} />
+        {sharedChrome}
       </div>
     );
   }
@@ -150,72 +219,8 @@ export function ProfileShellViewport({
         />
       ))}
 
-      {/* Dollhouse Mailbox & Porch Deck (bottom) */}
-      <div className="absolute bottom-2 left-3 right-3 z-20 flex items-end justify-between pointer-events-none">
-        <div
-          className="pointer-events-auto"
-          style={{ filter: 'drop-shadow(0 4px 8px rgba(122,79,58,0.25))' }}
-        >
-          {recipientId ? (
-            <DollhouseMailbox
-              isOwner={isOwner}
-              peerStatus={peerStatus}
-              pendingCards={pendingCards}
-              recipientId={recipientId}
-              currentUserId={currentUserId}
-            />
-          ) : null}
-        </div>
-
-        {porchItems && porchItems.length > 0 && (
-          <div
-            data-testid="dollhouse-porch-deck"
-            className="pointer-events-auto flex items-center gap-1.5 px-3 py-1.5 rounded-2xl border border-amber-500/30 backdrop-blur-md relative shadow-lg"
-            style={{
-              background:
-                'linear-gradient(180deg, rgba(84, 50, 32, 0.82) 0%, rgba(54, 30, 18, 0.96) 100%)',
-              boxShadow: '0 4px 12px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.15)',
-            }}
-          >
-            <AnimatePresence>
-              {porchCheerParticles.map((p) => (
-                <motion.div
-                  key={p.id}
-                  initial={{ opacity: 1, scale: 0.5, x: 0, y: 0 }}
-                  animate={{ opacity: 0, scale: 1.25, x: p.x, y: p.y }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.9, ease: 'easeOut' }}
-                  className="absolute pointer-events-none text-xs font-bold text-amber-300 drop-shadow-md select-none z-30"
-                  style={{ left: '50%', top: '20%' }}
-                >
-                  {p.char}
-                </motion.div>
-              ))}
-            </AnimatePresence>
-
-            <span className="text-[10px] font-bold text-amber-200 flex items-center gap-1 mr-0.5 select-none">
-              <span>🏡</span>
-              <span className="hidden sm:inline">Porch:</span>
-            </span>
-
-            <div className="flex items-center gap-1">
-              {porchItems.slice(0, 4).map((gift) => (
-                <motion.button
-                  key={gift.id}
-                  type="button"
-                  whileHover={{ scale: 1.18, y: -2 }}
-                  whileTap={{ scale: 0.92 }}
-                  onClick={() => onPorchGiftClick(gift)}
-                  className="w-7 h-7 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 flex items-center justify-center text-sm shadow-xs cursor-pointer transition-colors"
-                  title={`Resting gift from ${gift.senderName}: "${gift.message}"`}
-                >
-                  {ITEM_EMOJIS[gift.itemType] || '☕'}
-                </motion.button>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
+      {/* Dollhouse Mailbox & Porch Deck (shared bottom chrome) */}
+      {sharedChrome}
 
       {/* Active Cutaway Room Nooks */}
       {activeSlots.map((slot) => (

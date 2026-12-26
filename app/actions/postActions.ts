@@ -20,6 +20,11 @@ export interface FeedPayload {
 export interface UploadPostResult {
   success: boolean;
   postId?: string;
+  dailyResetReward?: {
+    pointsAwarded?: number;
+    expansionTokenAwarded?: boolean;
+    expansionTokenPending?: boolean;
+  };
   error?: string;
 }
 
@@ -149,15 +154,27 @@ export async function uploadPost(formData: FormData): Promise<UploadPostResult> 
       description: lightFile && darkFile ? 'Shared dual Light & Dark spaces (+50 pts)' : 'Shared a cozy space (+20 pts)',
     });
 
-    // Trigger daily space reset habit engine reward if applicable
+    // Trigger daily space reset habit engine reward if applicable (reward errors never fail the saved post)
+    let dailyResetReward: UploadPostResult['dailyResetReward'];
     try {
       const { submitDailySpaceReset } = await import('@/app/actions/dailyActions');
-      await submitDailySpaceReset(extractedPostId as string);
+      const resetRes = await submitDailySpaceReset(extractedPostId as string);
+      if (resetRes.success) {
+        dailyResetReward = {
+          pointsAwarded: resetRes.pointsAwarded,
+          expansionTokenAwarded: resetRes.expansionTokenAwarded,
+          expansionTokenPending: resetRes.expansionTokenPending,
+        };
+      }
     } catch (resetErr) {
       console.warn('[uploadPost] Daily space reset trigger note:', resetErr);
     }
 
-    return { success: true, postId: extractedPostId as string };
+    return {
+      success: true,
+      postId: extractedPostId as string,
+      ...(dailyResetReward ? { dailyResetReward } : {}),
+    };
   } catch (err) {
     console.error('[uploadPost] Upload error:', err);
     const msg = err instanceof Error ? err.message : 'Unknown error';

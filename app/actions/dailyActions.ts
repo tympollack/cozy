@@ -31,6 +31,7 @@ export interface SubmitDailyResetResult {
   newPersonalPoints?: number;
   groupsUpdated?: number;
   expansionTokenAwarded?: boolean;
+  expansionTokenPending?: boolean;
   error?: string;
 }
 
@@ -304,19 +305,47 @@ export async function submitDailySpaceReset(postId: string): Promise<SubmitDaily
 
     // 7b. Award +1 Expansion Token upon completing a dual Light/Dark daily reset
     let expansionTokenAwarded = false;
+    let expansionTokenPending = false;
     if (isDualMode) {
-      try {
-        const { error: tokenErr } = await service.schema('cozy').rpc('award_expansion_token', {
-          p_user_id: user.id,
-          p_amount: 1,
-        });
-        if (tokenErr) {
-          console.warn('[submitDailySpaceReset] Expansion token RPC note:', tokenErr.message);
-        } else {
-          expansionTokenAwarded = true;
+      let lastTokenError: string | null = null;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const { error: tokenErr } = await service.schema('cozy').rpc('award_expansion_token', {
+            p_user_id: user.id,
+            p_amount: 1,
+          });
+          if (!tokenErr) {
+            expansionTokenAwarded = true;
+            lastTokenError = null;
+            break;
+          }
+          lastTokenError = tokenErr.message;
+          console.warn(
+            `[submitDailySpaceReset] Expansion token RPC attempt ${attempt + 1} failed:`,
+            tokenErr.message
+          );
+        } catch (tokenCatchErr) {
+          lastTokenError =
+            tokenCatchErr instanceof Error ? tokenCatchErr.message : String(tokenCatchErr);
+          console.warn(
+            `[submitDailySpaceReset] Expansion token attempt ${attempt + 1} error:`,
+            tokenCatchErr
+          );
         }
-      } catch (tokenCatchErr) {
-        console.warn('[submitDailySpaceReset] Expansion token error:', tokenCatchErr);
+      }
+
+      if (!expansionTokenAwarded && lastTokenError) {
+        expansionTokenPending = true;
+        try {
+          await recordPointTransaction({
+            userId: user.id,
+            amount: 0,
+            transactionType: 'expansion_token_pending',
+            description: `Pending Expansion Token (+1) for dual reset [Post: ${postId}] (${lastTokenError})`,
+          });
+        } catch (pendingErr) {
+          console.error('[submitDailySpaceReset] Failed to persist pending token record:', pendingErr);
+        }
       }
     }
 
@@ -339,6 +368,7 @@ export async function submitDailySpaceReset(postId: string): Promise<SubmitDaily
       newPersonalPoints,
       groupsUpdated,
       expansionTokenAwarded,
+      expansionTokenPending,
     };
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Failed to submit daily space reset.';
