@@ -345,6 +345,52 @@ describe('CommunityBulletinBoard Component', () => {
     expect(screen.getByText(/Communal Garden in Full Bloom/i)).toBeInTheDocument();
     expect(screen.getByText('3 / 5 Active')).toBeInTheDocument();
   });
+
+  it('rolls back optimistic challenge and trims inputs when createGroupChallenge fails', async () => {
+    const user = userEvent.setup();
+    mockCreateGroupChallenge.mockResolvedValue({ success: false, error: 'DB write failed' });
+
+    render(
+      <CommunityBulletinBoard
+        groupId="group-1"
+        groupPooledPoints={300}
+        isAdmin={true}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: /Pin Challenge/i }));
+    await user.type(screen.getByPlaceholderText(/Clean & organize kitchen shelf/i), '  Tidy Desk  ');
+    await user.type(screen.getByPlaceholderText(/Describe the therapeutic cleaning/i), '  Clear mugs  ');
+    await user.click(screen.getByRole('button', { name: /Pin Challenge to Town Square/i }));
+
+    expect(mockCreateGroupChallenge).toHaveBeenCalledWith('group-1', 'Tidy Desk', 'Clear mugs', 1.5);
+    expect(await screen.findByText('DB write failed')).toBeInTheDocument();
+    expect(screen.queryByText('Tidy Desk')).not.toBeInTheDocument();
+  }, 15000);
+
+  it('does not pollute global store groupPoints when completing a challenge in a non-active group', async () => {
+    const user = userEvent.setup();
+    useCozyStore.setState({ points: 50, groupId: 'other-group', groupPoints: 999 });
+    mockCompleteGroupChallenge.mockResolvedValue({
+      success: true,
+      newPersonalPoints: 65,
+      newGroupPoints: 345,
+    });
+
+    render(
+      <CommunityBulletinBoard
+        groupId="group-1"
+        groupPooledPoints={300}
+        isAdmin={false}
+      />
+    );
+
+    const completeButtons = screen.getAllByRole('button', { name: /Complete Challenge/i });
+    await user.click(completeButtons[0]);
+
+    expect(useCozyStore.getState().points).toBe(65);
+    expect(useCozyStore.getState().groupPoints).toBe(999);
+  });
 });
 
 
