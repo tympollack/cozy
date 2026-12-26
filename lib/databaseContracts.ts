@@ -301,7 +301,7 @@ export class DatabaseContractHarness {
       }
       user.unlocked_slots = Math.min(4, effectiveSlots + 1);
       user.expansion_tokens = currentTokens - 1;
-      const nextTier = user.unlocked_slots >= 3 ? 3 : user.unlocked_slots >= 2 ? 2 : 1;
+      const nextTier = user.unlocked_slots >= 4 ? 3 : user.unlocked_slots >= 2 ? 2 : 1;
       user.expansion_tier = Math.max(tier, nextTier);
       return { success: true, unlocked_slots: user.unlocked_slots, expansion_tokens: user.expansion_tokens, error_message: null };
     }

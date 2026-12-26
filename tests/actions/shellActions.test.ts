@@ -105,7 +105,7 @@ describe('shellActions.unlockShellSlot', () => {
     expect(harness.users.get('user-1')?.expansion_tokens).toBe(3);
   });
 
-  it('unlocks room #3 at Cottage tier even when saved unlocked_slots is 1', async () => {
+  it('unlocks room #3 at Cottage tier even when saved unlocked_slots is 1, and room #4 promotes to Estate', async () => {
     const harness = new DatabaseContractHarness();
     harness.seedUser({
       id: 'user-cottage',
@@ -114,7 +114,7 @@ describe('shellActions.unlockShellSlot', () => {
       role: 'user',
       expansion_tier: 2,
       unlocked_slots: 1,
-      expansion_tokens: 1,
+      expansion_tokens: 2,
     });
     const client = harness.createClient({ role: 'authenticated', userId: 'user-cottage' });
     mockGetUser.mockResolvedValue({ data: { user: { id: 'user-cottage' } }, error: null });
@@ -123,13 +123,31 @@ describe('shellActions.unlockShellSlot', () => {
       error: null,
     }));
 
-    const res = await unlockShellSlot('/profile');
-    expect(res).toEqual({
+    const first = await unlockShellSlot('/profile');
+    expect(first).toEqual({
       success: true,
       unlockedSlots: 3,
-      expansionTokens: 0,
+      expansionTokens: 1,
     });
     expect(harness.users.get('user-cottage')?.unlocked_slots).toBe(3);
+    expect(harness.users.get('user-cottage')?.expansion_tier).toBe(2);
+    expect(harness.users.get('user-cottage')?.expansion_tokens).toBe(1);
+
+    const second = await unlockShellSlot('/profile');
+    expect(second).toEqual({
+      success: true,
+      unlockedSlots: 4,
+      expansionTokens: 0,
+    });
+    expect(harness.users.get('user-cottage')?.unlocked_slots).toBe(4);
+    expect(harness.users.get('user-cottage')?.expansion_tier).toBe(3);
     expect(harness.users.get('user-cottage')?.expansion_tokens).toBe(0);
+
+    // Existing Estate-tier users with tokens left are not charged
+    harness.users.get('user-cottage')!.expansion_tokens = 1;
+    const third = await unlockShellSlot('/profile');
+    expect(third.success).toBe(false);
+    expect(third.error).toMatch(/already unlocked/i);
+    expect(harness.users.get('user-cottage')?.expansion_tokens).toBe(1);
   });
 });
