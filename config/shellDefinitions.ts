@@ -20,6 +20,14 @@ export interface ShellDefinition {
   bgGradient: string;
   wallTexture: string;
   roofGradient: string;
+  /** 2.5D architectural cutaway wall border color/style. */
+  wallBorderStyle: string;
+  /** Ambient lighting gradient cast across the cutaway interior. */
+  ambientLightStyle: string;
+  /** Floor plane depth gradient. */
+  floorGradientStyle: string;
+  /** Tailwind frame accent class applied to inset ShellNook frames. */
+  nookFrameClass: string;
   interiorImage?: string;
   /** Minimum expansion tier required to switch to this theme. */
   themeTier: 1 | 2;
@@ -70,6 +78,10 @@ export const SHELL_DEFINITIONS: Record<string, ShellDefinition> = {
     bgGradient: 'linear-gradient(135deg, #2d2420 0%, #1a1410 100%)',
     wallTexture: 'rgba(245, 237, 224, 0.07)',
     roofGradient: 'linear-gradient(180deg, #c4704a 0%, #7a4f3a 100%)',
+    wallBorderStyle: '3px solid rgba(217, 119, 54, 0.45)',
+    ambientLightStyle: 'radial-gradient(ellipse at 50% 25%, rgba(251, 191, 36, 0.20) 0%, transparent 65%)',
+    floorGradientStyle: 'linear-gradient(180deg, rgba(122, 79, 58, 0.08) 0%, rgba(44, 24, 16, 0.55) 100%)',
+    nookFrameClass: 'ring-amber-200/80 border-amber-900/40',
     interiorImage: '/images/interiors/cottage.jpg',
     themeTier: 1,
     slots: [
@@ -89,6 +101,10 @@ export const SHELL_DEFINITIONS: Record<string, ShellDefinition> = {
     bgGradient: 'linear-gradient(135deg, #13241b 0%, #0a140f 100%)',
     wallTexture: 'rgba(46, 74, 59, 0.15)',
     roofGradient: 'linear-gradient(180deg, #3d634f 0%, #2e4a3b 100%)',
+    wallBorderStyle: '3px solid rgba(74, 222, 128, 0.35)',
+    ambientLightStyle: 'radial-gradient(ellipse at 65% 28%, rgba(251, 146, 60, 0.22) 0%, transparent 65%)',
+    floorGradientStyle: 'linear-gradient(180deg, rgba(34, 60, 44, 0.12) 0%, rgba(10, 20, 15, 0.62) 100%)',
+    nookFrameClass: 'ring-emerald-200/75 border-emerald-950/50',
     interiorImage: '/images/interiors/campsite.jpg',
     themeTier: 2,
     slots: [
@@ -108,6 +124,10 @@ export const SHELL_DEFINITIONS: Record<string, ShellDefinition> = {
     bgGradient: 'linear-gradient(135deg, #1d1e2b 0%, #11121c 100%)',
     wallTexture: 'rgba(192, 160, 240, 0.08)',
     roofGradient: 'linear-gradient(180deg, #58597a 0%, #3c3d52 100%)',
+    wallBorderStyle: '3px solid rgba(192, 160, 240, 0.42)',
+    ambientLightStyle: 'radial-gradient(ellipse at 40% 22%, rgba(192, 160, 240, 0.24) 0%, transparent 65%)',
+    floorGradientStyle: 'linear-gradient(180deg, rgba(60, 61, 82, 0.14) 0%, rgba(17, 18, 28, 0.68) 100%)',
+    nookFrameClass: 'ring-violet-200/75 border-indigo-950/50',
     interiorImage: '/images/interiors/castle.jpg',
     themeTier: 2,
     slots: [

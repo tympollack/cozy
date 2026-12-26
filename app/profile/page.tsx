@@ -32,6 +32,8 @@ export default async function ProfilePage() {
     shellType,
     expansionTier,
     milestoneTokens,
+    unlockedSlots,
+    expansionTokens,
     themesUnlocked,
     isOwner,
     vibeStatus,
@@ -104,6 +106,8 @@ export default async function ProfilePage() {
                 initialShellType={shellType}
                 initialExpansionTier={expansionTier}
                 initialMilestoneTokens={milestoneTokens}
+                initialUnlockedSlots={unlockedSlots}
+                initialExpansionTokens={expansionTokens}
                 themesUnlocked={themesUnlocked}
                 posts={posts}
                 isOwner={isOwner}

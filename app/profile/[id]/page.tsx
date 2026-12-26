@@ -65,6 +65,8 @@ export default async function PeerProfilePage({ params }: PeerProfilePageProps) 
     shellType,
     expansionTier,
     milestoneTokens,
+    unlockedSlots,
+    expansionTokens,
     themesUnlocked,
     error,
   } = await getUserProfileData(id);
@@ -136,6 +138,8 @@ export default async function PeerProfilePage({ params }: PeerProfilePageProps) 
             initialShellType={effectiveShellType}
             initialExpansionTier={expansionTier}
             initialMilestoneTokens={milestoneTokens}
+            initialUnlockedSlots={unlockedSlots}
+            initialExpansionTokens={isOwner ? expansionTokens : 0}
             themesUnlocked={themesUnlocked}
             posts={posts}
             isOwner={isOwner}
