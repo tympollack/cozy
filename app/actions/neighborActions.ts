@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { createServerClient, createServiceClient } from '@/lib/supabase';
 import { recordPointTransaction } from '@/app/actions/ledgerActions';
 
-export const CALLING_CARD_COST = 5;
+const CALLING_CARD_COST = 5;
 
 export interface NeighborActionResult {
   success: boolean;

@@ -169,12 +169,12 @@ describe('FeedSwiper Viewport Lock & Overflow Boundary Suite (TASK-COZY-RETROFIT
     const preset = MOBILE_VIEWPORTS.iphoneSE;
     simulateMobileViewport(preset);
     const user = userEvent.setup();
-    const posts = Array.from({ length: 8 }, (_, idx) => makePost(idx + 1));
+    const posts = Array.from({ length: 11 }, (_, idx) => makePost(idx + 1));
 
     const { container } = renderViewportLockedFeed(posts, { isAuthenticated: false });
 
     const skipBtn = document.getElementById('feed-skip-btn')!;
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < 10; i++) {
       await user.click(skipBtn);
     }
 

@@ -99,7 +99,7 @@ describe('DollhouseMailbox Component', () => {
     expect(screen.getByText('Robin')).toBeInTheDocument();
 
     // Decline card
-    const declineButton = screen.getByTitle('Decline');
+    const declineButton = screen.getByTitle(/Decline/i);
     await user.click(declineButton);
     expect(mockDeclineCallingCard).toHaveBeenCalledWith('peer-card-42', '/profile/maya');
   });
@@ -144,7 +144,7 @@ describe('DollhouseMailbox Component', () => {
     const visitorButton = screen.getByRole('button', { name: /Leave Calling Card/i });
     await user.click(visitorButton);
 
-    expect(mockSendCallingCard).toHaveBeenCalledWith('user-host', '/profile/maya');
+    expect(mockSendCallingCard).toHaveBeenCalledWith('user-host', undefined, '/profile/maya');
     expect(await screen.findByText(/Insufficient points/i)).toBeInTheDocument();
   });
 

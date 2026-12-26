@@ -22,15 +22,24 @@ export function InviteCodePill({
   const [isHolding, setIsHolding] = useState(false);
   const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const shareText = `Join ${groupName} on Cozy! Use invite code: ${code}`;
+  const getInviteUrl = () => {
+    const normalized = code.trim().toLowerCase();
+    if (typeof window !== 'undefined') {
+      return `${window.location.origin}/join/${normalized}`;
+    }
+    return `/join/${normalized}`;
+  };
+
+  const shareText = `Join ${groupName} on Cozy! Use invite code: ${code.toUpperCase()}`;
 
   const triggerShare = async () => {
+    const inviteUrl = getInviteUrl();
     if (typeof window !== 'undefined' && navigator.share) {
       try {
         await navigator.share({
           title: `Join ${groupName} on Cozy`,
           text: shareText,
-          url: window.location.href,
+          url: inviteUrl,
         });
       } catch (err) {
         // User cancelled share or unsupported
@@ -44,7 +53,7 @@ export function InviteCodePill({
   };
 
   const copyToClipboard = () => {
-    navigator.clipboard.writeText(code);
+    navigator.clipboard.writeText(getInviteUrl());
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };

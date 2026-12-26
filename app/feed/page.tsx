@@ -10,7 +10,14 @@ export const metadata: Metadata = {
   description: 'Swipe through a curated, privacy-safe feed of cozy homes.',
 };
 
-export default async function FeedPage() {
+interface FeedPageProps {
+  searchParams: Promise<{ token?: string; code?: string }>;
+}
+
+export default async function FeedPage({ searchParams }: FeedPageProps) {
+  const params = await searchParams;
+  const inviteToken = params?.token || params?.code || null;
+
   const supabase = await createServerClient();
   const { data: { user } } = await supabase.auth.getUser();
 
@@ -43,6 +50,7 @@ export default async function FeedPage() {
         initialCursor={nextCursor}
         isAuthenticated={!!user}
         currentUserId={user?.id ?? null}
+        inviteToken={inviteToken}
       />
     </div>
   );
