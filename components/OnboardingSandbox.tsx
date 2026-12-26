@@ -93,23 +93,27 @@ export function OnboardingSandbox({ onComplete, className = '' }: OnboardingSand
     setPlacedStickers((prev) => prev.filter((s) => s.id !== id));
   };
 
-  const handleCanvasClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const clickX = ((e.clientX - rect.left) / rect.width) * 100;
-    const clickY = ((e.clientY - rect.top) / rect.height) * 100;
-
-    // Pick a random sticker to pop in at click location
+  const placeRandomStickerAt = (xPercent: number, yPercent: number) => {
+    const clampedX = Math.min(90, Math.max(10, Math.round(xPercent)));
+    const clampedY = Math.min(90, Math.max(10, Math.round(yPercent)));
     const randomSticker = STARTER_STICKERS[Math.floor(Math.random() * STARTER_STICKERS.length)];
     const newSticker: PlacedDemoSticker = {
       id: `${randomSticker.id}-${Date.now()}`,
       emoji: randomSticker.emoji,
       label: randomSticker.label,
-      x: Math.round(clickX),
-      y: Math.round(clickY),
+      x: clampedX,
+      y: clampedY,
       rotation: Math.round((Math.random() - 0.5) * 30),
     };
 
     setPlacedStickers((prev) => [...prev, newSticker]);
+  };
+
+  const handleCanvasClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const clickX = ((e.clientX - rect.left) / rect.width) * 100;
+    const clickY = ((e.clientY - rect.top) / rect.height) * 100;
+    placeRandomStickerAt(clickX, clickY);
   };
 
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -188,7 +192,7 @@ export function OnboardingSandbox({ onComplete, className = '' }: OnboardingSand
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            e.currentTarget.click();
+            placeRandomStickerAt(50, 50);
           }
         }}
         role="button"

@@ -18,6 +18,9 @@ export interface VibeCheckModalProps {
 /** Statuses that default the Quiet Mode toggle to ON. */
 const QUIET_MODE_DEFAULTS = new Set<VibeStatus>(['foggy']);
 
+/** Distress statuses where an existing Quiet Mode choice should be preserved. */
+const DISTRESS_VIBES = new Set<VibeStatus>(['foggy', 'raincloud', 'storm']);
+
 /** Whether a status triggers peer support notifications at all. */
 const TRIGGERS_WATERFALL = new Set<VibeStatus>(['foggy', 'raincloud', 'storm']);
 
@@ -73,9 +76,9 @@ export function VibeCheckModal({ isOpen, onClose }: VibeCheckModalProps) {
     setSelected(id);
     const nextQuiet = QUIET_MODE_DEFAULTS.has(id)
       ? true
-      : id !== selected
-      ? false
-      : quietMode;
+      : DISTRESS_VIBES.has(id)
+      ? quietMode
+      : false;
     setQuietMode(nextQuiet);
     return nextQuiet;
   }

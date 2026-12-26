@@ -559,7 +559,7 @@ export function NotificationDrawer({
                                         skipHistoryBackRef.current = true;
                                         handleMarkItemRead(item.id, { autoDismiss: false });
                                         onClose();
-                                        router.push(sanitizeInternalUrl(item.metadata?.action_url, '/camera'));
+                                        router.replace(sanitizeInternalUrl(item.metadata?.action_url, '/camera'));
                                       }}
                                       className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 transition-colors cursor-pointer"
                                     >
@@ -572,6 +572,7 @@ export function NotificationDrawer({
 
                                 {item.type === 'peer_checkin' && (
                                   <Link
+                                    replace
                                     href={
                                       item.metadata.group_id
                                         ? `/groups/${item.metadata.group_id}`
@@ -593,6 +594,7 @@ export function NotificationDrawer({
 
                                 {item.type === 'admin_broadcast' && item.metadata?.action_url && (
                                   <Link
+                                    replace
                                     href={sanitizeInternalUrl(item.metadata.action_url, '/')}
                                     onClick={(e) => {
                                       e.stopPropagation();

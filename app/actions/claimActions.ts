@@ -263,27 +263,35 @@ export async function getVillageSuggestions(vibeStatus?: string): Promise<Sugges
 
   const matchedCurated = CURATED_VILLAGES[normalizedVibe] || CURATED_VILLAGES.neutral;
 
-  try {
-    const { data: dbGroups } = await service
-      .schema('cozy')
-      .from('groups')
-      .select('id, name, type, invite_code')
-      .limit(6);
+  const supabase = await createServerClient();
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
 
-    if (dbGroups && dbGroups.length > 0) {
-      return dbGroups.map((g, idx) => ({
-        id: g.id,
-        name: g.name,
-        emoji: matchedCurated[idx % matchedCurated.length]?.emoji || '🌿',
-        type: g.type || 'village',
-        memberCount: 4 + idx * 3,
-        vibeMatch: normalizedVibe,
-        description: matchedCurated[idx % matchedCurated.length]?.desc || 'A peaceful village neighborhood.',
-        inviteCode: g.invite_code,
-      }));
+  if (!authError && user) {
+    try {
+      const { data: dbGroups } = await service
+        .schema('cozy')
+        .from('groups')
+        .select('id, name, type, invite_code')
+        .limit(6);
+
+      if (dbGroups && dbGroups.length > 0) {
+        return dbGroups.map((g, idx) => ({
+          id: g.id,
+          name: g.name,
+          emoji: matchedCurated[idx % matchedCurated.length]?.emoji || '🌿',
+          type: g.type || 'village',
+          memberCount: 4 + idx * 3,
+          vibeMatch: normalizedVibe,
+          description: matchedCurated[idx % matchedCurated.length]?.desc || 'A peaceful village neighborhood.',
+          inviteCode: g.invite_code,
+        }));
+      }
+    } catch {
+      // Fall back to curated list
     }
-  } catch {
-    // Fall back to curated list
   }
 
   return matchedCurated.map((c, i) => ({

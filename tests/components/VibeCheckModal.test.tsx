@@ -162,5 +162,21 @@ describe('VibeCheckModal Contrast & Accessibility', () => {
     expect(scrollContainer.className).toContain('min-h-0');
     expect(scrollContainer.className).toContain('overscroll-contain');
   });
+
+  it('preserves Quiet Mode when switching from foggy to raincloud', async () => {
+    const user = userEvent.setup();
+    useCozyStore.setState({ vibeStatus: 'foggy', lastVibeCheckDate: null });
+    render(<VibeCheckModal isOpen={true} onClose={vi.fn()} />);
+
+    const raincloudCard = screen.getByRole('button', { name: /Raincloud/i });
+    await user.click(raincloudCard);
+
+    expect(mockUpdateVibeStatus).toHaveBeenCalledWith(
+      'raincloud',
+      undefined,
+      expect.any(Number),
+      true
+    );
+  });
 });
 
