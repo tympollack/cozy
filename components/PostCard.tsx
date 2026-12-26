@@ -23,7 +23,7 @@ import { getDefaultTimeMode, type CaptureMode } from '@/lib/photoTimeUtils';
 
 interface PostCardProps {
   post: FeedPost;
-  onCheer: () => Promise<void>;
+  onCheer: () => Promise<boolean | void> | boolean | void;
   currentUserId?: string | null;
   onAuthRequired?: () => void;
   style?: React.CSSProperties;
@@ -138,7 +138,11 @@ export function PostCard({ post, onCheer, currentUserId, onAuthRequired, style, 
     setCheered(true);
     setCheerCount((c) => c + 1);
     try {
-      await onCheer();
+      const result = await onCheer();
+      if (result === false) {
+        setCheered(false);
+        setCheerCount((c) => c - 1);
+      }
     } catch {
       setCheered(false);
       setCheerCount((c) => c - 1);

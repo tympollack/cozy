@@ -7,6 +7,8 @@ import {
 
 const mockGetUser = vi.fn();
 const mockRpc = vi.fn();
+let mockPinRow: { id: string; post_id: string; user_id: string; url: string } | null = null;
+let mockPostRow: { id: string; is_toxic: boolean } | null = null;
 
 vi.mock('@/lib/supabase', () => ({
   createServerClient: async () => ({
@@ -23,16 +25,36 @@ vi.mock('@/lib/supabase', () => ({
   }),
   createServiceClient: () => ({
     schema: () => ({
+      from: (table: string) => ({
+        select: () => ({
+          eq: () => ({
+            maybeSingle: vi.fn().mockImplementation(async () => {
+              if (table === 'item_pins') return { data: mockPinRow, error: null };
+              if (table === 'posts') return { data: mockPostRow, error: null };
+              return { data: null, error: null };
+            }),
+          }),
+        }),
+      }),
       rpc: mockRpc,
     }),
   }),
 }));
 
+const PIN_UUID = '11111111-1111-1111-1111-111111111111';
+
 describe('pinActions analytics and demand signals', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     delete process.env.NEXT_PUBLIC_COZY_MOCK_MODE;
-    mockGetUser.mockResolvedValue({ data: { user: { id: 'creator-1' } }, error: null });
+    mockGetUser.mockResolvedValue({ data: { user: { id: 'viewer-1' } }, error: null });
+    mockPinRow = {
+      id: PIN_UUID,
+      post_id: 'post-1',
+      user_id: 'creator-1',
+      url: 'https://makerverse.com/items/lamp',
+    };
+    mockPostRow = { id: 'post-1', is_toxic: false };
   });
 
   it('returns mock fixtures when NEXT_PUBLIC_COZY_MOCK_MODE=true', async () => {
@@ -50,20 +72,46 @@ describe('pinActions analytics and demand signals', () => {
     expect(data.pins).toEqual([]);
   });
 
-  it('increments click count atomically via RPC', async () => {
+  it('requires authentication and visible pin to increment click count', async () => {
+    mockGetUser.mockResolvedValueOnce({ data: { user: null }, error: new Error('No user') });
+    const unauth = await trackPinOutboundClick(PIN_UUID);
+    expect(unauth.success).toBe(false);
+    expect(mockRpc).not.toHaveBeenCalled();
+
     mockRpc.mockResolvedValue({ data: 15, error: null });
-    const res = await trackPinOutboundClick('pin-1');
+    const res = await trackPinOutboundClick(PIN_UUID);
     expect(res).toEqual({ success: true, count: 15 });
     expect(mockRpc).toHaveBeenCalledWith('increment_pin_metric', {
-      p_pin_id: 'pin-1',
+      p_pin_id: PIN_UUID,
       p_metric: 'click',
     });
   });
 
-  it('requires authentication to signal restock interest', async () => {
-    mockGetUser.mockResolvedValue({ data: { user: null }, error: new Error('No user') });
-    const res = await signalPinRestockInterest('pin-1');
-    expect(res.success).toBe(false);
+  it('requires authentication and Makerverse eligibility to signal restock interest', async () => {
+    mockGetUser.mockResolvedValueOnce({ data: { user: null }, error: new Error('No user') });
+    const unauth = await signalPinRestockInterest(PIN_UUID);
+    expect(unauth.success).toBe(false);
     expect(mockRpc).not.toHaveBeenCalled();
+
+    mockPinRow = {
+      id: PIN_UUID,
+      post_id: 'post-1',
+      user_id: 'creator-1',
+      url: 'https://example.com/non-makerverse-book',
+    };
+    const ineligible = await signalPinRestockInterest(PIN_UUID);
+    expect(ineligible.success).toBe(false);
+    expect(ineligible.error).toMatch(/Makerverse/i);
+    expect(mockRpc).not.toHaveBeenCalled();
+
+    mockPinRow = {
+      id: PIN_UUID,
+      post_id: 'post-1',
+      user_id: 'creator-1',
+      url: 'https://makerverse.com/items/lamp',
+    };
+    mockRpc.mockResolvedValue({ data: 4, error: null });
+    const valid = await signalPinRestockInterest(PIN_UUID);
+    expect(valid).toEqual({ success: true, count: 4 });
   });
 });

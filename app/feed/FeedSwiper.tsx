@@ -45,6 +45,7 @@ export function FeedSwiper({
   const [dragY, setDragY] = useState(0);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [isEmpty, setIsEmpty] = useState(false);
+  const [hasHydrated, setHasHydrated] = useState(false);
   const dragStartRef = useRef({ x: 0, y: 0 });
   const cardRef = useRef<HTMLDivElement>(null);
 
@@ -54,6 +55,7 @@ export function FeedSwiper({
       appendFeed(initialPosts);
       setFeedCursor(initialCursor);
     }
+    setHasHydrated(true);
     if (isValidInviteCode(inviteToken)) {
       const normalized = normalizeInviteCode(inviteToken);
       storePendingInviteToken(normalized);
@@ -151,15 +153,17 @@ export function FeedSwiper({
   }, [isDragging, dragX, dismiss]);
 
   // --- Cheer handler ---
-  const handleCheer = useCallback(async (postId: string) => {
+  const handleCheer = useCallback(async (postId: string): Promise<boolean> => {
     if (!isAuthenticated) {
       setShowAuthModal(true);
-      return;
+      return false;
     }
     const result = await cheerPost(postId);
     if (result.success && result.newPoints !== undefined) {
       setPoints(result.newPoints);
+      return true;
     }
+    return false;
   }, [isAuthenticated, setPoints]);
 
   const loginTarget = sanitizeNextUrl(
@@ -195,8 +199,37 @@ export function FeedSwiper({
     );
   }
 
-  // --- Empty state ---
-  if (isEmpty && visiblePosts.length === 0) {
+  // --- Empty / exhausted state (including short guest previews with < 10 posts) ---
+  const isFeedExhausted =
+    visiblePosts.length === 0 &&
+    !isLoadingMore &&
+    (isEmpty || (hasHydrated && !feedCursor && initialPosts.length > 0));
+
+  if (isFeedExhausted) {
+    if (!isAuthenticated) {
+      return (
+        <div
+          data-testid="guest-preview-complete"
+          className="flex-1 min-h-0 overflow-y-auto flex flex-col items-center justify-center w-full max-w-sm py-6 px-6 text-center"
+        >
+          <div className="cozy-glass rounded-3xl p-7 space-y-4 shadow-2xl border border-amber-500/30 w-full">
+            <Home className="w-12 h-12 text-[--cozy-bark] mx-auto opacity-70" />
+            <h2 className="text-xl font-extrabold text-[--cozy-bark]">You explored all preview spaces</h2>
+            <p className="text-sm text-[--cozy-muted]">
+              Sign in with SunShade SSO to keep discovering cozy homes, cheer neighbors, and share your own nook.
+            </p>
+            <a
+              href={loginHref}
+              data-testid="guest-complete-login-link"
+              className="inline-flex min-h-11 items-center justify-center bg-amber-500 hover:bg-amber-600 text-stone-950 px-8 py-3 rounded-full font-bold shadow-md transition-colors w-full"
+            >
+              Continue with SunShade SSO
+            </a>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="flex-1 min-h-0 overflow-y-auto flex flex-col items-center justify-center gap-6 py-8 sm:py-16 px-4 text-center">
         <div className="text-6xl" role="img" aria-label="House">🏡</div>

@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
 import { createServerClient, createServiceClient } from '@/lib/supabase';
 import { InviteCard, type InviteGroupInfo } from '@/components/InviteCard';
 import { GROUP_TYPE_META } from '@/config/groupDefinitions';
@@ -135,17 +134,6 @@ export default async function JoinCampPage({ params }: JoinPageProps) {
 
     if (existingMembership) {
       isAlreadyMember = true;
-    } else if (memberCount < maxMembers) {
-      const { error: enrollErr } = await service
-        .schema('cozy')
-        .from('group_members')
-        .upsert(
-          { group_id: group.id, user_id: user.id, role: 'member' },
-          { onConflict: 'group_id,user_id', ignoreDuplicates: true }
-        );
-      if (!enrollErr) {
-        redirect(`/groups/${group.id}`);
-      }
     }
   }
 

@@ -1,7 +1,7 @@
 'use server';
 
 import { createServerClient, createServiceClient } from '@/lib/supabase';
-import { revalidatePath, unstable_cache } from 'next/cache';
+import { revalidatePath, revalidateTag, unstable_cache } from 'next/cache';
 import { cache } from 'react';
 import { recordPointTransaction } from '@/app/actions/ledgerActions';
 
@@ -189,18 +189,15 @@ export async function joinGroup(inviteCode: string): Promise<GroupActionResult> 
     return { success: false, error: 'Failed to join group. Please try again.' };
   }
 
+  try {
+    revalidateTag('groups', 'default');
+  } catch {}
   revalidatePath('/groups');
   revalidatePath(`/groups/${group.id}`);
   return { success: true, groupId: group.id };
 }
 
-// ---------------------------------------------------------------------------
-// upgradeGroupTier
-//
-// Validates that the caller is an admin and that the current member count
-// meets requiredMinMembers before upgrading the group type and theme_id.
-// ---------------------------------------------------------------------------
-
+// upgradeGroupTier: requires admin role & requiredMinMembers before upgrading.
 export async function upgradeGroupTier(
   groupId: string,
   newType: string,

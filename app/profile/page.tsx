@@ -9,6 +9,7 @@ import { getPendingCallingCards } from '@/app/actions/peerActions';
 import { getPorchDigest } from '@/app/actions/waterfallActions';
 import { getShellDefinition, isSlotInShell } from '@/config/shellDefinitions';
 import { ProfileShell } from '@/components/ProfileShell';
+import { DollhouseMailbox } from '@/components/DollhouseMailbox';
 import { PorchHoldingPen } from '@/components/PorchHoldingPen';
 import { ProfileGrid } from './ProfileGrid';
 import { ProfileHeader } from './ProfileHeader';
@@ -84,21 +85,32 @@ export default async function ProfilePage() {
         )}
 
         {posts.length === 0 ? (
-          <div className="text-center py-16 space-y-4 bg-white/70 dark:bg-[#1f1713] rounded-3xl border border-amber-900/15 dark:border-amber-500/25 p-8 shadow-sm">
-            <div className="text-5xl animate-bounce" role="img" aria-label="House">
-              🪴
+          <div className="space-y-4">
+            <div className="flex justify-start px-2" data-testid="empty-profile-mailbox">
+              <DollhouseMailbox
+                isOwner={true}
+                peerStatus="none"
+                pendingCards={pendingCards}
+                recipientId={user.id}
+                currentUserId={user.id}
+              />
             </div>
-            <h3 className="text-base font-900 text-stone-900 dark:text-stone-100">Your Corner Awaits</h3>
-            <p className="text-xs font-700 text-stone-700 dark:text-stone-300 max-w-sm mx-auto">
-              Share your first cozy space photo to claim your corner and earn your first 100 tokens!
-            </p>
-            <Link
-              href="/camera"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl
-                font-800 text-stone-950 bg-amber-400 hover:bg-amber-300 shadow-md hover:scale-105 active:scale-95 transition-all border border-amber-500/50"
-            >
-              Claim Your Corner ✨
-            </Link>
+            <div className="text-center py-16 space-y-4 bg-white/70 dark:bg-[#1f1713] rounded-3xl border border-amber-900/15 dark:border-amber-500/25 p-8 shadow-sm">
+              <div className="text-5xl animate-bounce" role="img" aria-label="House">
+                🪴
+              </div>
+              <h3 className="text-base font-900 text-stone-900 dark:text-stone-100">Your Corner Awaits</h3>
+              <p className="text-xs font-700 text-stone-700 dark:text-stone-300 max-w-sm mx-auto">
+                Share your first cozy space photo to claim your corner and earn your first 100 tokens!
+              </p>
+              <Link
+                href="/camera"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl
+                  font-800 text-stone-950 bg-amber-400 hover:bg-amber-300 shadow-md hover:scale-105 active:scale-95 transition-all border border-amber-500/50"
+              >
+                Claim Your Corner ✨
+              </Link>
+            </div>
           </div>
         ) : (
           <>

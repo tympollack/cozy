@@ -32,6 +32,12 @@ export function InviteCodePill({
 
   const shareText = `Join ${groupName} on Cozy! Use invite code: ${code.toUpperCase()}`;
 
+  const copyInviteLink = () => {
+    navigator.clipboard.writeText(getInviteUrl());
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
   const triggerShare = async () => {
     const inviteUrl = getInviteUrl();
     if (typeof window !== 'undefined' && navigator.share) {
@@ -44,16 +50,16 @@ export function InviteCodePill({
       } catch (err) {
         // User cancelled share or unsupported
         if ((err as Error).name !== 'AbortError') {
-          copyToClipboard();
+          copyInviteLink();
         }
       }
     } else {
-      copyToClipboard();
+      copyInviteLink();
     }
   };
 
   const copyToClipboard = () => {
-    navigator.clipboard.writeText(getInviteUrl());
+    navigator.clipboard.writeText(code);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };

@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { isValidInviteCode, normalizeInviteCode, buildJoinPath } from '@/lib/inviteCode';
 import { InviteCard } from '@/components/InviteCard';
 import { InviteCodePill } from '@/components/InviteCodePill';
+import { resolveNavbarLoginHref } from '@/components/NavbarSignInLink';
 import { FeedSwiper } from '@/app/feed/FeedSwiper';
 import { useCozyStore, type FeedPost } from '@/store/useCozyStore';
 
@@ -76,7 +77,7 @@ describe('Deep-Link Invites & 10-Card Guest Swipe Preview', () => {
     expect(loginCta).toHaveAttribute('href', '/login?next=%2Fjoin%2Fabc123');
   });
 
-  it('copies the full /join/<code> deep link URL in InviteCodePill', async () => {
+  it('copies the raw invite code on InviteCodePill tap (Share fallback copies URL)', async () => {
     const user = userEvent.setup();
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', {
@@ -87,7 +88,10 @@ describe('Deep-Link Invites & 10-Card Guest Swipe Preview', () => {
     render(<InviteCodePill code="ABC123" groupName="Mossy Hearth" />);
     await user.click(screen.getByTitle(/Tap to copy code/i));
 
-    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/join/abc123`);
+    expect(writeText).toHaveBeenCalledWith('ABC123');
+    expect(resolveNavbarLoginHref('ABC123', null)).toBe('/login?next=%2Fjoin%2Fabc123');
+    expect(resolveNavbarLoginHref(null, 'XYZ789')).toBe('/login?next=%2Fjoin%2Fxyz789');
+    expect(resolveNavbarLoginHref('bad!', null)).toBe('/login?next=%2Ffeed');
   });
 
   it('lets guests swipe 10 cards and gates on card 11 while preserving invite token', async () => {

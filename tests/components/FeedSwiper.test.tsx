@@ -90,6 +90,7 @@ function renderViewportLockedFeed(
 describe('FeedSwiper Viewport Lock & Overflow Boundary Suite (TASK-COZY-RETROFIT-FEED-SWIPER)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    window.sessionStorage.clear();
     useCozyStore.setState({
       feed: [],
       feedCursor: null,
@@ -209,5 +210,37 @@ describe('FeedSwiper Viewport Lock & Overflow Boundary Suite (TASK-COZY-RETROFIT
     expect(skeletonStack).toBeInTheDocument();
     expect(skeletonStack?.className).toContain('min-h-[320px]');
     expect(() => assertMobileViewportClean(container.firstElementChild!, preset)).not.toThrow();
+  });
+
+  it('shows sign-in end state when a short guest preview (< 10 posts) finishes with no cursor', async () => {
+    const user = userEvent.setup();
+    const posts = Array.from({ length: 8 }, (_, idx) => makePost(idx + 1));
+
+    renderViewportLockedFeed(posts, { isAuthenticated: false, cursor: null });
+
+    const skipBtn = document.getElementById('feed-skip-btn')!;
+    for (let i = 0; i < 8; i++) {
+      await user.click(skipBtn);
+    }
+
+    expect(screen.getByTestId('guest-preview-complete')).toBeInTheDocument();
+    expect(screen.getByTestId('guest-complete-login-link')).toBeInTheDocument();
+  });
+
+  it('reverts optimistic cheer state when guest taps Cheer and dismisses SSO modal', async () => {
+    const user = userEvent.setup();
+    const posts = [makePost(1, { cheer_count: 4, has_cheered: false })];
+
+    renderViewportLockedFeed(posts, { isAuthenticated: false, cursor: null });
+
+    const cheerBtn = document.getElementById('cheer-btn-feed-post-1')!;
+    await user.click(cheerBtn);
+
+    expect(screen.getByTestId('guest-sso-modal')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Close sign in dialog/i }));
+
+    expect(screen.queryByTestId('guest-sso-modal')).not.toBeInTheDocument();
+    expect(cheerBtn).not.toBeDisabled();
+    expect(cheerBtn).toHaveTextContent('4');
   });
 });

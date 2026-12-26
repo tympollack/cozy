@@ -329,16 +329,55 @@ export async function getCreatorPinsDashboard(): Promise<CreatorPinsDashboardDat
   };
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /**
- * Atomically increments outbound link click count for a shoppable pin.
+ * Atomically increments outbound link click count for a visible shoppable pin.
  */
 export async function trackPinOutboundClick(pinId: string): Promise<PinMetricResult> {
   if (!pinId) return { success: false, error: 'Pin ID is required.' };
   if (process.env.NEXT_PUBLIC_COZY_MOCK_MODE === 'true') {
     return { success: true };
   }
+  if (!UUID_RE.test(pinId)) {
+    return { success: false, error: 'Invalid pin ID.' };
+  }
+
+  const supabase = await createServerClient();
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    return { success: false, error: 'Authentication required.' };
+  }
 
   const service = createServiceClient();
+  const { data: pin, error: pinErr } = await service
+    .schema('cozy')
+    .from('item_pins')
+    .select('id, post_id, user_id')
+    .eq('id', pinId)
+    .maybeSingle();
+
+  if (pinErr || !pin) {
+    return { success: false, error: 'Pin not found.' };
+  }
+
+  if (pin.user_id !== user.id && pin.post_id) {
+    const { data: post, error: postErr } = await service
+      .schema('cozy')
+      .from('posts')
+      .select('id, is_toxic')
+      .eq('id', pin.post_id)
+      .maybeSingle();
+
+    if (postErr || !post || post.is_toxic) {
+      return { success: false, error: 'Pin is not accessible.' };
+    }
+  }
+
   const { data, error } = await service.schema('cozy').rpc('increment_pin_metric', {
     p_pin_id: pinId,
     p_metric: 'click',
@@ -353,12 +392,15 @@ export async function trackPinOutboundClick(pinId: string): Promise<PinMetricRes
 }
 
 /**
- * Atomically increments Maker Network 'Signal Interest' restock count for a pin.
+ * Atomically increments Maker Network 'Signal Interest' restock count for an eligible Makerverse pin.
  */
 export async function signalPinRestockInterest(pinId: string): Promise<PinMetricResult> {
   if (!pinId) return { success: false, error: 'Pin ID is required.' };
   if (process.env.NEXT_PUBLIC_COZY_MOCK_MODE === 'true') {
     return { success: true };
+  }
+  if (!UUID_RE.test(pinId)) {
+    return { success: false, error: 'Invalid pin ID.' };
   }
 
   const supabase = await createServerClient();
@@ -372,6 +414,24 @@ export async function signalPinRestockInterest(pinId: string): Promise<PinMetric
   }
 
   const service = createServiceClient();
+  const { data: pin, error: pinErr } = await service
+    .schema('cozy')
+    .from('item_pins')
+    .select('id, url')
+    .eq('id', pinId)
+    .maybeSingle();
+
+  if (pinErr || !pin) {
+    return { success: false, error: 'Pin not found.' };
+  }
+
+  if (!isMakerverseHost(pin.url)) {
+    return {
+      success: false,
+      error: 'Restock signals are only available for Makerverse items.',
+    };
+  }
+
   const { data, error } = await service.schema('cozy').rpc('increment_pin_metric', {
     p_pin_id: pinId,
     p_metric: 'demand_signal',
