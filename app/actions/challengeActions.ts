@@ -9,6 +9,7 @@ import {
   type ChallengeActionResult,
 } from '@/lib/challengeDefaults';
 import { recordPointTransaction } from '@/app/actions/ledgerActions';
+import { scheduleHubBountyCompletion } from '@/lib/services/hubBountyBridge';
 
 /**
  * Creates and pins a new weekly positive challenge for a group. Only admins can create.
@@ -86,30 +87,64 @@ export async function completeGroupChallenge(
 
   const service = createServiceClient();
 
-  // 1. Fetch the target challenge if it exists in the DB (by ID or stable group preset title)
+  // 0. Verify caller belongs to the target group before mutating state or attesting to Hub
+  const { data: membership, error: memberErr } = await service
+    .schema('cozy')
+    .from('group_members')
+    .select('role')
+    .eq('group_id', groupId)
+    .eq('user_id', user.id)
+    .maybeSingle();
+
+  if (memberErr) {
+    console.error('[completeGroupChallenge] Membership lookup error:', memberErr.message);
+    return { success: false, error: 'Unable to verify group membership.' };
+  }
+
+  if (!membership) {
+    return {
+      success: false,
+      error: 'You must be a member of this group to complete its challenge.',
+    };
+  }
+
+  // 1. Fetch the target challenge scoped to this group (by ID or stable group preset title)
   let challengeRow: { id: string; multiplier?: number; completed_user_ids?: string[] } | null = null;
 
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(challengeId);
   if (isUuid) {
-    const { data } = await service
+    const { data, error: fetchErr } = await service
       .schema('cozy')
       .from('group_challenges')
       .select('*')
       .eq('id', challengeId)
+      .eq('group_id', groupId)
       .maybeSingle();
+    if (fetchErr) {
+      console.error('[completeGroupChallenge] Challenge lookup error:', fetchErr.message);
+      return { success: false, error: 'Unable to load group challenge.' };
+    }
     challengeRow = data;
   }
 
   const preset = DEFAULT_CHALLENGES.find((c) => c.id === challengeId);
   if (!challengeRow && preset) {
-    const { data } = await service
+    const { data, error: presetErr } = await service
       .schema('cozy')
       .from('group_challenges')
       .select('*')
       .eq('group_id', groupId)
       .eq('title', preset.title)
       .maybeSingle();
+    if (presetErr) {
+      console.error('[completeGroupChallenge] Preset lookup error:', presetErr.message);
+      return { success: false, error: 'Unable to load group challenge.' };
+    }
     challengeRow = data;
+  }
+
+  if (!challengeRow && !preset) {
+    return { success: false, error: 'Challenge not found for this group.' };
   }
 
   let multiplier = 1.5;
@@ -181,6 +216,16 @@ export async function completeGroupChallenge(
     .from('groups')
     .update({ pooled_points: newGroupPts })
     .eq('id', groupId);
+
+  // Schedule Hub bounty attestation inside Next.js after() for weekly group challenge completion
+  const resolvedChallengeId = challengeRow?.id ?? challengeId;
+  scheduleHubBountyCompletion({
+    userId: user.id,
+    bountySlug: 'cozy-weekly-group-challenge',
+    idempotencyKey: `cozy-weekly-group-challenge:${user.id}:${groupId}:${resolvedChallengeId}`,
+    proofRef: resolvedChallengeId,
+    metadata: { groupId, multiplier },
+  });
 
   try {
     revalidateTag('challenges', 'default');

@@ -2,6 +2,7 @@
 
 import { createServerClient, createServiceClient } from '@/lib/supabase';
 import { recordPointTransaction } from '@/app/actions/ledgerActions';
+import { scheduleHubBountyCompletion } from '@/lib/services/hubBountyBridge';
 import { revalidatePath, revalidateTag } from 'next/cache';
 
 // ---------------------------------------------------------------------------
@@ -347,6 +348,18 @@ export async function submitDailySpaceReset(postId: string): Promise<SubmitDaily
           console.error('[submitDailySpaceReset] Failed to persist pending token record:', pendingErr);
         }
       }
+    }
+
+    // 8. Schedule Hub bounty attestation inside Next.js after() for dual Light/Dark resets
+    if (isDualMode) {
+      const utcDay = startOfDayIso.slice(0, 10);
+      scheduleHubBountyCompletion({
+        userId: user.id,
+        bountySlug: 'cozy-daily-dual-reset',
+        idempotencyKey: `cozy-daily-dual-reset:${user.id}:${utcDay}`,
+        proofRef: postId,
+        metadata: { pointsAwarded, groupsUpdated },
+      });
     }
 
     // Revalidate relevant paths and cache tags

@@ -9,13 +9,19 @@
 
 const BASE32 = '0123456789bcdefghjkmnpqrstuvwxyz';
 
+export const GEOHASH_PUBLIC_PRECISION = 4;
+
 /**
  * Encode a latitude/longitude pair into a geohash string.
  * @param lat  Latitude  (-90  to  90)
  * @param lng  Longitude (-180 to 180)
  * @param precision  Length of resulting hash (default 4 ≈ 45km cell)
  */
-export function encodeGeohash(lat: number, lng: number, precision = 4): string {
+export function encodeGeohash(
+  lat: number,
+  lng: number,
+  precision = GEOHASH_PUBLIC_PRECISION
+): string {
   let idx = 0;
   let bit = 0;
   let evenBit = true;
@@ -58,4 +64,18 @@ export function encodeGeohash(lat: number, lng: number, precision = 4): string {
   }
 
   return geohash;
+}
+
+/**
+ * Validates raw GPS coordinates and strictly obfuscates them into a
+ * 4-character public Geohash (~45km cell).
+ */
+export function obfuscateCoordinatesToGeohash4(lat: number, lng: number): string {
+  if (!Number.isFinite(lat) || lat < -90 || lat > 90) {
+    throw new RangeError('Latitude must be a finite number between -90 and 90.');
+  }
+  if (!Number.isFinite(lng) || lng < -180 || lng > 180) {
+    throw new RangeError('Longitude must be a finite number between -180 and 180.');
+  }
+  return encodeGeohash(lat, lng, GEOHASH_PUBLIC_PRECISION);
 }
