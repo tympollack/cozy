@@ -21,7 +21,7 @@ import {
   TIER_BADGES,
   type ShellSlot,
 } from '@/config/shellDefinitions';
-import { ShellNook } from './ShellNook';
+import { ProfileShellViewport } from './ProfileShellViewport';
 import { TierUnlockOverlay } from './TierUnlockOverlay';
 import { ProfileShellLightbox } from './ProfileShellLightbox';
 import {
@@ -32,12 +32,10 @@ import {
 } from '@/app/actions/shellActions';
 import type { UserPost } from '@/store/useCozyStore';
 import { useCozyStore } from '@/store/useCozyStore';
-import { DollhouseMailbox } from './DollhouseMailbox';
 import type { PeerStatus, PendingCard } from '@/app/actions/peerActions';
 import type { PorchItem } from '@/app/actions/waterfallActions';
 import { ITEM_EMOJIS } from './PorchHoldingPen';
 import { playCozyChime } from '@/lib/audio/cheerSound';
-import { DollhouseStage } from '@/src/components/dollhouse';
 import type { VibeStatus } from '@/types/vibe';
 
 interface ProfileShellProps {
@@ -400,185 +398,30 @@ export function ProfileShell({
           )}
         </AnimatePresence>
 
-        {/* ── 2.5D Shell Container ────────────────────────────────────────── */}
-        <div
-          className="relative w-full aspect-square md:aspect-[4/3] rounded-3xl overflow-hidden
-            shadow-2xl border-4 border-white/40 dark:border-zinc-800/40 select-none"
-          style={{ background: currentShell.bgGradient }}
-        >
-          {/* ── Layer 1: Illustrated 2.5D Cutaway Interior Background ───────── */}
-          {currentShell.interiorImage ? (
-            <div className="absolute inset-0 z-0 pointer-events-none">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={currentShell.interiorImage}
-                alt={currentShell.name}
-                className="w-full h-full object-cover"
-                draggable={false}
-              />
-              <div className="absolute inset-0 bg-black/15" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-black/20" />
-            </div>
-          ) : (
-            <>
-              {/* Fallback procedural roof / walls */}
-              <div
-                className="absolute top-0 left-0 right-0 h-12 z-0 flex items-center justify-center"
-                style={{ background: currentShell.roofGradient }}
-              >
-                <div className="flex items-center gap-1.5">
-                  <div className="w-10 h-[2px] rounded-full bg-white/25" />
-                  <span className="text-xs opacity-40 select-none" aria-hidden>
-                    {currentShell.badge.split(' ')[0]}
-                  </span>
-                  <div className="w-10 h-[2px] rounded-full bg-white/25" />
-                </div>
-              </div>
-              <div
-                className="absolute inset-0 z-0 pointer-events-none"
-                style={{ background: currentShell.wallTexture }}
-              />
-              <div
-                className="absolute bottom-0 left-0 right-0 h-16 z-0 pointer-events-none"
-                style={{
-                  background: `linear-gradient(to top, ${currentShell.themeColor}55 0%, transparent 100%)`,
-                }}
-              />
-            </>
-          )}
-
-          {/* ── Per-slot ambient glow spots ─────────────────────────────── */}
-          {activeSlots.map((slot) => (
-            <div
-              key={`glow-${slot.id}`}
-              className="nook-ambient-glow absolute z-0 pointer-events-none rounded-full"
-              style={{
-                left: `${slot.x + slot.w / 2}%`,
-                top: `${slot.y + slot.h / 2}%`,
-                width: `${slot.w * 0.7}%`,
-                height: `${slot.h * 0.7}%`,
-                transform: 'translate(-50%, -50%)',
-                background: `radial-gradient(ellipse, ${currentShell.accentColor}22 0%, transparent 70%)`,
-              }}
-            />
-          ))}
-
-
-
-          {/* ── Dollhouse Mailbox & Porch Deck (bottom) ── */}
-          <div
-            className="absolute bottom-2 left-3 right-3 z-20 flex items-end justify-between pointer-events-none"
-          >
-            <div
-              className="pointer-events-auto"
-              style={{ filter: 'drop-shadow(0 4px 8px rgba(122,79,58,0.25))' }}
-            >
-              {recipientId ? (
-                <DollhouseMailbox
-                  isOwner={isOwner}
-                  peerStatus={peerStatus}
-                  pendingCards={pendingCards}
-                  recipientId={recipientId}
-                  currentUserId={currentUserId}
-                />
-              ) : null}
-            </div>
-
-            {/* Resting Porch Gifts on Wooden Porch Deck */}
-            {porchItems && porchItems.length > 0 && (
-              <div
-                data-testid="dollhouse-porch-deck"
-                className="pointer-events-auto flex items-center gap-1.5 px-3 py-1.5 rounded-2xl border border-amber-500/30 backdrop-blur-md relative shadow-lg"
-                style={{
-                  background:
-                    'linear-gradient(180deg, rgba(84, 50, 32, 0.82) 0%, rgba(54, 30, 18, 0.96) 100%)',
-                  boxShadow: '0 4px 12px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.15)',
-                }}
-              >
-                {/* Floating Cheer Particles */}
-                <AnimatePresence>
-                  {porchCheerParticles.map((p) => (
-                    <motion.div
-                      key={p.id}
-                      initial={{ opacity: 1, scale: 0.5, x: 0, y: 0 }}
-                      animate={{ opacity: 0, scale: 1.25, x: p.x, y: p.y }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.9, ease: 'easeOut' }}
-                      className="absolute pointer-events-none text-xs font-900 text-amber-300 drop-shadow-md select-none z-30"
-                      style={{ left: '50%', top: '20%' }}
-                    >
-                      {p.char}
-                    </motion.div>
-                  ))}
-                </AnimatePresence>
-
-                <span className="text-[10px] font-800 text-amber-200 flex items-center gap-1 mr-0.5 select-none">
-                  <span>🏡</span>
-                  <span className="hidden sm:inline">Porch:</span>
-                </span>
-
-                <div className="flex items-center gap-1">
-                  {porchItems.slice(0, 4).map((gift) => (
-                    <motion.button
-                      key={gift.id}
-                      whileHover={{ scale: 1.18, y: -2 }}
-                      whileTap={{ scale: 0.92 }}
-                      onClick={() => handlePorchGiftClick(gift)}
-                      className="w-7 h-7 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 flex items-center justify-center text-sm shadow-xs cursor-pointer transition-colors"
-                      title={`Resting gift from ${gift.senderName}: "${gift.message}"`}
-                    >
-                      {ITEM_EMOJIS[gift.itemType] || '☕'}
-                    </motion.button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Render Active Shell Nooks or 2.5D Dollhouse Interior Stage */}
-          {viewMode === 'dollhouse' ? (
-            <div className="col-span-full w-full py-2">
-              <DollhouseStage
-                theme={shellType}
-                vibeStatus={vibeStatus}
-              />
-            </div>
-          ) : (
-            <>
-              {activeSlots.map((slot) => {
-                const assignedPost = slottedPostMap.get(slot.id);
-                return (
-                  <ShellNook
-                    key={slot.id}
-                    slot={slot}
-                    post={assignedPost}
-                    isOwner={isOwner}
-                    isLocked={false}
-                    onSelectEmptySlot={(s) => setSelectedSlotForAssignment(s)}
-                    onUnassignPost={handleUnassignPost}
-                    onViewPost={(p) => {
-                      setExpandedPost({ post: p, slot });
-                      onPostSelect?.(p);
-                    }}
-                  />
-                );
-              })}
-
-              {/* Render Locked Slot Placeholders */}
-              {lockedSlots.map((slot) => (
-                <ShellNook
-                  key={slot.id}
-                  slot={slot}
-                  isOwner={isOwner}
-                  isLocked
-                  onSelectEmptySlot={() => {}}
-                  onUnassignPost={() => {}}
-                  onViewPost={() => {}}
-                />
-              ))}
-            </>
-          )}
-        </div>
+        {/* ── 2.5D Shell Viewport ─────────────────────────────────────────── */}
+        <ProfileShellViewport
+          currentShell={currentShell}
+          shellType={shellType}
+          viewMode={viewMode}
+          activeSlots={activeSlots}
+          lockedSlots={lockedSlots}
+          slottedPostMap={slottedPostMap}
+          isOwner={isOwner}
+          peerStatus={peerStatus}
+          pendingCards={pendingCards}
+          recipientId={recipientId}
+          currentUserId={currentUserId}
+          porchItems={porchItems}
+          porchCheerParticles={porchCheerParticles}
+          vibeStatus={vibeStatus}
+          onPorchGiftClick={handlePorchGiftClick}
+          onSelectEmptySlot={(s) => setSelectedSlotForAssignment(s)}
+          onUnassignPost={handleUnassignPost}
+          onViewPost={(p, slot) => {
+            setExpandedPost({ post: p, slot });
+            onPostSelect?.(p);
+          }}
+        />
 
         {/* ── Expanded Post Lightbox Modal (Shared Element Zoom) ─────────── */}
         <ProfileShellLightbox
