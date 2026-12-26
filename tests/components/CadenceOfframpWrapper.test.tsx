@@ -149,4 +149,80 @@ describe('CadenceOfframpWrapper', () => {
     expect(screen.getByTestId('swipe-count')).toHaveTextContent('0');
     expect(screen.getByTestId('endcard-open')).toHaveTextContent('false');
   });
+
+  it('rearms the swipe prompt after dismissal via snoozeOfframp', () => {
+    render(
+      <CadenceOfframpWrapper>
+        <TestConsumer />
+      </CadenceOfframpWrapper>
+    );
+
+    const swipeBtn = screen.getByRole('button', { name: 'Swipe' });
+    for (let i = 0; i < DEFAULT_COZY_SWIPE_LIMIT; i++) {
+      fireEvent.click(swipeBtn);
+    }
+    expect(screen.getByTestId('cozy-cadence-dialog')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('cadence-step-away-button'));
+    expect(screen.queryByTestId('cozy-cadence-dialog')).not.toBeInTheDocument();
+
+    for (let i = 0; i < DEFAULT_COZY_SWIPE_LIMIT - 1; i++) {
+      fireEvent.click(swipeBtn);
+    }
+    expect(screen.queryByTestId('cozy-cadence-dialog')).not.toBeInTheDocument();
+
+    fireEvent.click(swipeBtn);
+    expect(screen.getByTestId('cozy-cadence-dialog')).toBeInTheDocument();
+  });
+
+  it('resets swipe count and increments chapter when loading next chapter after a timer pause', () => {
+    vi.useFakeTimers();
+
+    render(
+      <CadenceOfframpWrapper>
+        <TestConsumer />
+      </CadenceOfframpWrapper>
+    );
+
+    const swipeBtn = screen.getByRole('button', { name: 'Swipe' });
+    for (let i = 0; i < 12; i++) {
+      fireEvent.click(swipeBtn);
+    }
+    expect(screen.getByTestId('swipe-count')).toHaveTextContent('12');
+
+    act(() => {
+      vi.advanceTimersByTime(DEFAULT_COZY_SESSION_DURATION_MS);
+    });
+    expect(screen.getByTestId('cozy-cadence-dialog')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('cadence-load-next-chapter-link'));
+    expect(screen.queryByTestId('cozy-cadence-dialog')).not.toBeInTheDocument();
+    expect(screen.getByTestId('swipe-count')).toHaveTextContent('0');
+    expect(screen.getByTestId('chapter-number')).toHaveTextContent('2');
+  });
+
+  it('moves focus inside dialog, marks background inert, and restores focus on close', () => {
+    render(
+      <CadenceOfframpWrapper>
+        <TestConsumer />
+      </CadenceOfframpWrapper>
+    );
+
+    const swipeBtn = screen.getByRole('button', { name: 'Swipe' });
+    swipeBtn.focus();
+    expect(document.activeElement).toBe(swipeBtn);
+
+    for (let i = 0; i < DEFAULT_COZY_SWIPE_LIMIT; i++) {
+      fireEvent.click(swipeBtn);
+    }
+
+    const dialog = screen.getByTestId('cozy-cadence-dialog');
+    const closeBtn = screen.getByRole('button', { name: 'Close session pause dialog' });
+    expect(document.activeElement).toBe(closeBtn);
+    expect(swipeBtn.closest('[aria-hidden="true"]')).not.toBeNull();
+
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    expect(screen.queryByTestId('cozy-cadence-dialog')).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(swipeBtn);
+  });
 });

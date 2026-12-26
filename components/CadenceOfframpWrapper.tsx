@@ -68,7 +68,13 @@ export function CadenceOfframpWrapper({
   const [isTimeBoundReached, setIsTimeBoundReached] = useState(false);
   const [isDismissed, setIsDismissed] = useState(false);
   const [timerCycle, setTimerCycle] = useState(0);
+  const [timerChaptersOffset, setTimerChaptersOffset] = useState(0);
+
   const prevChapterCompleteRef = useRef(session.isChapterComplete);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const previouslyFocusedRef = useRef<HTMLElement | null>(null);
+  const wasOpenRef = useRef(false);
 
   // Re-open dialog if a new chapter completion threshold is crossed
   useEffect(() => {
@@ -97,6 +103,26 @@ export function CadenceOfframpWrapper({
   const isBoundReached = session.isChapterComplete || isTimeBoundReached;
   const isEndCardOpen = enabled && isBoundReached && !isDismissed;
 
+  // Keep background inert and manage focus entry/restoration for modal dialog
+  useEffect(() => {
+    const contentEl = contentRef.current;
+    if (contentEl) {
+      contentEl.inert = isEndCardOpen;
+    }
+
+    if (isEndCardOpen && !wasOpenRef.current) {
+      previouslyFocusedRef.current =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
+      closeBtnRef.current?.focus();
+    } else if (!isEndCardOpen && wasOpenRef.current) {
+      previouslyFocusedRef.current?.focus();
+      previouslyFocusedRef.current = null;
+    }
+    wasOpenRef.current = isEndCardOpen;
+  }, [isEndCardOpen]);
+
   const recordSwipe = useCallback(() => {
     if (!enabled) return;
     session.registerAction(1);
@@ -104,11 +130,24 @@ export function CadenceOfframpWrapper({
 
   const dismissEndCard = useCallback(() => {
     setIsDismissed(true);
-  }, []);
+    // Rearm swipe limit via snooze so future swipes continue surfacing gentle pauses
+    if (session.isChapterComplete) {
+      session.snoozeOfframp(swipeLimit);
+    }
+    // Rearm calm timer if the pause was time-triggered
+    if (isTimeBoundReached) {
+      setIsTimeBoundReached(false);
+      setTimerCycle((c) => c + 1);
+    }
+  }, [session, swipeLimit, isTimeBoundReached]);
 
   const handleLoadNextChapter = useCallback(() => {
     if (session.isChapterComplete) {
       session.advanceChapter();
+    } else {
+      // Timer-triggered boundary: reset swipe count and advance visible chapter number
+      session.resetSession();
+      setTimerChaptersOffset((n) => n + 1);
     }
     setIsTimeBoundReached(false);
     setIsDismissed(false);
@@ -117,10 +156,13 @@ export function CadenceOfframpWrapper({
 
   const resetSession = useCallback(() => {
     session.resetSession();
+    setTimerChaptersOffset(0);
     setIsTimeBoundReached(false);
     setIsDismissed(false);
     setTimerCycle((c) => c + 1);
   }, [session]);
+
+  const chapterNumber = session.chapterIndex + timerChaptersOffset + 1;
 
   const contextValue = useMemo<CozyCadenceContextValue>(
     () => ({
@@ -129,7 +171,7 @@ export function CadenceOfframpWrapper({
       dismissEndCard,
       resetSession,
       swipeCount: session.currentCount,
-      chapterNumber: session.chapterIndex + 1,
+      chapterNumber,
     }),
     [
       recordSwipe,
@@ -137,13 +179,12 @@ export function CadenceOfframpWrapper({
       dismissEndCard,
       resetSession,
       session.currentCount,
-      session.chapterIndex,
+      chapterNumber,
     ]
   );
 
   const unitsReviewed =
     session.currentCount > 0 ? session.currentCount : swipeLimit;
-  const chapterNumber = session.chapterIndex + 1;
   const durationMinutes = Math.max(1, Math.round(durationMs / 60000));
   const subtext = session.isChapterComplete
     ? `You have explored ${unitsReviewed} cozy spaces in this chapter. Feel free to close the app and enjoy your real-world space.`
@@ -151,7 +192,13 @@ export function CadenceOfframpWrapper({
 
   return (
     <CadenceContext.Provider value={contextValue}>
-      {children}
+      <div
+        ref={contentRef}
+        aria-hidden={isEndCardOpen || undefined}
+        className="flex-1 min-h-0 flex flex-col w-full"
+      >
+        {children}
+      </div>
 
       {isEndCardOpen && (
         <div
@@ -159,10 +206,17 @@ export function CadenceOfframpWrapper({
           aria-modal="true"
           aria-label="Cozy session pause"
           data-testid="cozy-cadence-dialog"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              e.stopPropagation();
+              dismissEndCard();
+            }
+          }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/60 p-4 backdrop-blur-sm"
         >
           <div className="relative w-full max-w-lg rounded-3xl border border-amber-300/40 bg-[var(--cozy-cream,#fdf6ec)] p-3 shadow-2xl dark:border-amber-500/30 dark:bg-stone-900">
             <button
+              ref={closeBtnRef}
               type="button"
               onClick={dismissEndCard}
               aria-label="Close session pause dialog"

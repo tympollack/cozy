@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { after } from 'next/server';
 import { getHubBaseUrl } from '@/lib/env';
 
 const DISPATCH_TIMEOUT_MS = 5000;
@@ -111,5 +112,23 @@ export async function emitHubBountyCompletion(
     return { dispatched: false, skipped: false, error: errorMsg };
   } finally {
     clearTimeout(timeoutId);
+  }
+}
+
+/**
+ * Schedules Hub bounty attestation dispatch inside Next.js `after()` so Vercel
+ * keeps the serverless invocation alive after returning the Server Action response.
+ * Falls back to fire-and-forget dispatch when invoked outside a Next.js request scope (e.g., unit tests).
+ */
+export function scheduleHubBountyCompletion(
+  input: HubBountyCompletionInput,
+  fetchFn?: typeof fetch
+): void {
+  try {
+    after(async () => {
+      await emitHubBountyCompletion(input, fetchFn);
+    });
+  } catch {
+    void emitHubBountyCompletion(input, fetchFn);
   }
 }
