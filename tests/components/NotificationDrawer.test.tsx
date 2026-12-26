@@ -5,11 +5,13 @@ import userEvent from '@testing-library/user-event';
 import { NotificationDrawer, sanitizeInternalUrl } from '@/components/NotificationDrawer';
 import type { CozyNotificationItem } from '@/app/actions/notificationActions';
 
-const mockPush = vi.fn();
+const mockReplace = vi.fn();
 vi.mock('next/navigation', () => ({
   useRouter: () => ({
-    push: mockPush,
+    push: vi.fn(),
+    replace: mockReplace,
   }),
+  usePathname: () => '/feed',
 }));
 
 const mockNotifications: CozyNotificationItem[] = [
@@ -133,7 +135,7 @@ describe('NotificationDrawer Component', () => {
 
     expect(mockMarkRead).toHaveBeenCalledWith('n1');
     expect(mockOnClose).toHaveBeenCalled();
-    expect(mockPush).toHaveBeenCalledWith('/camera');
+    expect(mockReplace).toHaveBeenCalledWith('/camera');
   });
 
   it('calls onMarkRead when Mark read is clicked', async () => {
@@ -431,7 +433,7 @@ describe('NotificationDrawer Component', () => {
     await user.click(ctaButton);
 
     // Unsafe external link must be discarded and replaced with safe fallback '/camera'
-    expect(mockPush).toHaveBeenCalledWith('/camera');
+    expect(mockReplace).toHaveBeenCalledWith('/camera');
   });
 
   it('navigates to legitimate internal paths when valid action_url is provided', async () => {
@@ -459,7 +461,7 @@ describe('NotificationDrawer Component', () => {
     const ctaButton = screen.getByRole('button', { name: /Upload Room/i });
     await user.click(ctaButton);
 
-    expect(mockPush).toHaveBeenCalledWith('/camera?mode=dark');
+    expect(mockReplace).toHaveBeenCalledWith('/camera?mode=dark');
   });
 
   it('rejects encoded separator bypass attempts (%2f, %5c, double encoded)', () => {

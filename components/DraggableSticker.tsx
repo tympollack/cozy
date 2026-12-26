@@ -187,7 +187,7 @@ export function DraggableSticker({
             hover:bg-white transition-all"
           style={{ touchAction: 'none' }}
         >
-          <RotateCw size={13} className="text-[--cozy-bark]" />
+          <RotateCw size={13} className="text-stone-900" />
         </motion.button>
       </motion.div>
 
@@ -210,7 +210,7 @@ export function DraggableSticker({
           disabled={isPending}
           className="px-4 py-2 rounded-full text-sm font-semibold inline-flex items-center gap-1.5
             bg-amber-500 hover:bg-amber-600 text-stone-950 shadow-md hover:scale-105 active:scale-95
-            transition-all disabled:bg-stone-200 disabled:text-stone-400 disabled:cursor-not-allowed cursor-pointer"
+            transition-all disabled:bg-stone-200 disabled:text-stone-600 disabled:cursor-not-allowed cursor-pointer"
         >
           {isPending ? (
             <span className="animate-spin text-base">⟳</span>
@@ -224,7 +224,7 @@ export function DraggableSticker({
       {/* Error toast */}
       {error && (
         <div className="absolute top-4 left-1/2 -translate-x-1/2 z-50
-          bg-red-500 text-white text-xs font-600 px-4 py-2 rounded-full shadow-lg">
+          bg-red-700 text-white text-xs font-semibold px-4 py-2 rounded-full shadow-lg">
           {error}
         </div>
       )}

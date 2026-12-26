@@ -13,6 +13,8 @@ export interface UseModalBackButtonOptions {
   onConfirmClose?: () => boolean | Promise<boolean>;
   /** Whether the hook is enabled (defaults to true) */
   enabled?: boolean;
+  /** When true on close, clears the modal history marker via replaceState instead of calling history.back(). */
+  skipHistoryBackRef?: React.RefObject<boolean>;
 }
 
 /**
@@ -34,6 +36,7 @@ export function useModalBackButton({
   modalId,
   onConfirmClose,
   enabled = true,
+  skipHistoryBackRef,
 }: UseModalBackButtonOptions): void {
   const onCloseRef = useRef(onClose);
   const onConfirmCloseRef = useRef(onConfirmClose);
@@ -96,7 +99,14 @@ export function useModalBackButton({
         isPushedRef.current = false;
         // Only pop if the top history entry belongs to this modal
         if (window.history.state?.__cozyModalId === currentModalId) {
-          window.history.back();
+          if (skipHistoryBackRef?.current) {
+            skipHistoryBackRef.current = false;
+            const nextState = { ...(window.history.state || {}) };
+            delete nextState.__cozyModalId;
+            window.history.replaceState(nextState, '');
+          } else {
+            window.history.back();
+          }
         }
       }
     };

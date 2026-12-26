@@ -6,6 +6,8 @@ import { uploadToR2, generateR2Key } from '@/lib/r2';
 import { optimizeServerImage } from '@/lib/imageServerUtils';
 import { encodeGeohash } from '@/lib/geohash';
 import { recordPointTransaction } from '@/app/actions/ledgerActions';
+import { isCozyMockMode } from '@/lib/mock/cozyFixtures';
+import { getMockFeedPosts } from '@/lib/mock/mockRuntime';
 import type { FeedPost } from '@/store/useCozyStore';
 
 // ---------------------------------------------------------------------------
@@ -40,6 +42,10 @@ export interface UploadPostResult {
  * `obfuscated_location_hash` is returned.
  */
 export async function getFeed(cursor?: string): Promise<FeedPayload> {
+  if (isCozyMockMode()) {
+    return { posts: getMockFeedPosts(), nextCursor: null };
+  }
+
   const supabase = await createServerClient();
 
   const { data: { user }, error: authError } = await supabase.auth.getUser();

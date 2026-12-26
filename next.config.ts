@@ -18,6 +18,15 @@ const withPWA = require('next-pwa')({
   disable: process.env.NODE_ENV === 'development',
 });
 
+// When running in explicit zero-secret mock mode, provide harmless local placeholders
+// so transitive @digitalcanopy/supabase client checks do not throw during prerendering.
+if (process.env.NEXT_PUBLIC_COZY_MOCK_MODE === 'true') {
+  process.env.NEXT_PUBLIC_SUPABASE_URL =
+    process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://mock-cozy.local.supabase.co';
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY =
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'mock-anon-key-not-a-secret';
+}
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,

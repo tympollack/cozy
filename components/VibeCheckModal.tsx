@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles, Heart, BellOff, Bell } from 'lucide-react';
 import { Modal, SelectableTile } from '@digitalcanopy/ui';
@@ -17,6 +17,9 @@ export interface VibeCheckModalProps {
 
 /** Statuses that default the Quiet Mode toggle to ON. */
 const QUIET_MODE_DEFAULTS = new Set<VibeStatus>(['foggy']);
+
+/** Distress statuses where an existing Quiet Mode choice should be preserved. */
+const DISTRESS_VIBES = new Set<VibeStatus>(['foggy', 'raincloud', 'storm']);
 
 /** Whether a status triggers peer support notifications at all. */
 const TRIGGERS_WATERFALL = new Set<VibeStatus>(['foggy', 'raincloud', 'storm']);
@@ -44,6 +47,20 @@ export function VibeCheckModal({ isOpen, onClose }: VibeCheckModalProps) {
   const [quietMode, setQuietMode] = useState<boolean>(QUIET_MODE_DEFAULTS.has(vibeStatus));
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [confirmationMsg, setConfirmationMsg] = useState<string | null>(null);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (!isOpen && closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    return () => {
+      if (closeTimerRef.current) {
+        clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+    };
+  }, [isOpen]);
 
   const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
   if (isOpen !== prevIsOpen) {
@@ -55,26 +72,31 @@ export function VibeCheckModal({ isOpen, onClose }: VibeCheckModalProps) {
     }
   }
 
-  function handleCardSelect(id: VibeStatus) {
+  function handleCardSelect(id: VibeStatus): boolean {
     setSelected(id);
-    if (QUIET_MODE_DEFAULTS.has(id)) {
-      setQuietMode(true);
-    } else if (id !== selected) {
-      setQuietMode(false);
-    }
+    const nextQuiet = QUIET_MODE_DEFAULTS.has(id)
+      ? true
+      : DISTRESS_VIBES.has(id)
+      ? quietMode
+      : false;
+    setQuietMode(nextQuiet);
+    return nextQuiet;
   }
 
-  async function handleSelect(status: VibeStatus) {
+  async function handleSelect(status: VibeStatus, explicitQuietMode?: boolean) {
     const prevStatus = useCozyStore.getState().vibeStatus;
     const prevDate = useCozyStore.getState().lastVibeCheckDate;
+    const effectiveQuietMode = explicitQuietMode ?? quietMode;
     setIsSubmitting(true);
     setVibeStatus(status, false);
 
+    let didSucceed = false;
     try {
       const activeGroupId = useCozyStore.getState().groupId ?? undefined;
       const clientOffset = -new Date().getTimezoneOffset();
-      const res = await updateVibeStatus(status, activeGroupId, clientOffset, quietMode);
+      const res = await updateVibeStatus(status, activeGroupId, clientOffset, effectiveQuietMode);
       if (res.success) {
+        didSucceed = true;
         useCozyStore.getState().markVibeCheckedToday();
 
         try {
@@ -138,10 +160,13 @@ export function VibeCheckModal({ isOpen, onClose }: VibeCheckModalProps) {
       setSelected(prevStatus);
     } finally {
       setIsSubmitting(false);
-      setTimeout(() => {
-        setConfirmationMsg(null);
-        onClose();
-      }, 1800);
+      if (didSucceed) {
+        if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = setTimeout(() => {
+          setConfirmationMsg(null);
+          onClose();
+        }, 1800);
+      }
     }
   }
 
@@ -170,7 +195,7 @@ export function VibeCheckModal({ isOpen, onClose }: VibeCheckModalProps) {
         <p className="text-sm font-semibold text-stone-100">
           &quot;How&apos;s the weather in your space today?&quot;
         </p>
-        <p className="text-xs text-stone-400 mt-1 leading-relaxed">
+        <p className="text-xs text-stone-300 mt-1 leading-relaxed">
           Your status floating aura lets peers visually support you on the Village map.
         </p>
       </div>
@@ -178,7 +203,7 @@ export function VibeCheckModal({ isOpen, onClose }: VibeCheckModalProps) {
       {/* Render All 6 Vibe Statuses under respective Group Headers */}
       {VIBE_GROUPS.map((group) => (
         <div key={group.id} className="space-y-2">
-          <div className="text-stone-400 text-[11px] font-semibold tracking-wider uppercase flex items-center gap-1.5 px-1 py-1">
+          <div className="text-stone-300 text-[11px] font-semibold tracking-wider uppercase flex items-center gap-1.5 px-1 py-1">
             <span className="opacity-90">{group.icon}</span>
             <span>{group.label}</span>
           </div>
@@ -194,8 +219,8 @@ export function VibeCheckModal({ isOpen, onClose }: VibeCheckModalProps) {
                 description={opt.description}
                 disabled={isSubmitting}
                 onClick={() => {
-                  handleCardSelect(opt.id);
-                  handleSelect(opt.id);
+                  const nextQuiet = handleCardSelect(opt.id);
+                  handleSelect(opt.id, nextQuiet);
                 }}
                 trailing={
                   selected === opt.id ? (

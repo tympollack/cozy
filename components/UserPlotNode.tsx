@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import type { GroupMemberWithVibe } from '@/components/GroupMapView';
 import { resolveHabitatSpriteSource, subscribeCozyAssetSwaps } from '@/lib/assetManifest';
 import { useProcessedSprite } from '@/components/useProcessedSprite';
+import { getVibeStatusMeta } from '@/lib/vibeStatus';
 
 // ---------------------------------------------------------------------------
 // Plot size tokens
@@ -275,8 +276,8 @@ export function UserPlotNode({ member, plotSize, isFuturistic, plotIndex, isSelf
   const displayName = isSelf ? 'You' : (member.display_name || 'Cozy Neighbor');
   const initials    = isSelf ? 'YOU' : (member.display_name || 'CN').slice(0, 2).toUpperCase();
   const vibe        = member.vibe_status ?? 'neutral';
-  const isRaincloud = vibe === 'raincloud' || vibe === 'storm';
-  const vibeEmoji   = vibe === 'sunshine' ? '☀️' : isRaincloud ? '🌧️' : '☕';
+  const isRaincloud = vibe === 'raincloud';
+  const vibeEmoji   = getVibeStatusMeta(vibe).emoji;
 
   const nameTagBg     = isSelf ? (isFuturistic ? 'rgba(0,180,255,0.22)' : 'rgba(254,243,199,0.98)') : isRaincloud ? 'rgba(30,41,59,0.95)' : isFuturistic ? 'rgba(5,12,24,0.90)' : 'rgba(255,252,248,0.92)';
   const nameTagBorder = isSelf ? (isFuturistic ? '#00dcff' : '#f59e0b') : isRaincloud ? 'rgba(100,116,139,0.50)' : isFuturistic ? 'rgba(0,220,255,0.40)' : 'rgba(217,119,54,0.35)';
