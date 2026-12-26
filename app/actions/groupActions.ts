@@ -10,6 +10,8 @@ export type { GroupTypeMeta } from '@/config/groupDefinitions';
 import type { VillageMapTheme } from '@/config/villageMapThemes';
 import { getVillageMapTheme } from '@/app/actions/mapActions';
 import type { VibeStatus } from '@/store/useCozyStore';
+import { isCozyMockMode } from '@/lib/mock/cozyFixtures';
+import { getMockGroups } from '@/lib/mock/mockRuntime';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -34,16 +36,9 @@ export interface GroupMemberRow {
   display_name: string;
   avatar_url: string | null;
   points: number;
-  /**
-   * The member's active shell/habitat type (e.g. 'default_dollhouse', 'cozy_campsite', 'stone_castle').
-   * Sourced from cozy.users.shell_type — column already exists (written by shellActions, read by profileActions).
-   * No migration required. Note for sunshade-db-platform: preserve this column in any future users table alterations.
-   */
+  /** Active shell/habitat type (cozy.users.shell_type). */
   shell_type?: string;
-  /**
-   * The member's current emotional vibe status.
-   * Sourced from cozy.users.vibe_status.
-   */
+  /** Emotional vibe status (cozy.users.vibe_status). */
   vibe_status?: VibeStatus;
 }
 
@@ -475,6 +470,7 @@ const getCachedUserGroups = unstable_cache(
 );
 
 export const getMyGroups = cache(async (): Promise<MyGroupEntry[]> => {
+  if (isCozyMockMode()) return getMockGroups();
   const supabase = await createServerClient();
 
   const {

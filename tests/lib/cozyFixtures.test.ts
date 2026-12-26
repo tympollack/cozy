@@ -1,4 +1,5 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { NextRequest } from 'next/server';
 import {
   COZY_MOCK_SNAPSHOT,
   MOCK_GROUPS,
@@ -8,7 +9,34 @@ import {
   validateMockFixtures,
 } from '@/lib/mock/cozyFixtures';
 
+const mockCreateServerClient = vi.fn<() => unknown>(() => {
+  throw new Error('Supabase must not be called in mock mode');
+});
+
+vi.mock('@/lib/supabase', () => ({
+  createServerClient: () => mockCreateServerClient(),
+  createServiceClient: () => {
+    throw new Error('Service client must not be called in mock mode');
+  },
+}));
+
 describe('cozyFixtures mock sandbox', () => {
+  const origMockMode = process.env.NEXT_PUBLIC_COZY_MOCK_MODE;
+  const origServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const origAdminKey = process.env.ADMIN_API_KEY;
+
+  afterEach(() => {
+    if (origMockMode === undefined) delete process.env.NEXT_PUBLIC_COZY_MOCK_MODE;
+    else process.env.NEXT_PUBLIC_COZY_MOCK_MODE = origMockMode;
+    if (origServiceKey === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    else process.env.SUPABASE_SERVICE_ROLE_KEY = origServiceKey;
+    if (origAdminKey === undefined) delete process.env.ADMIN_API_KEY;
+    else process.env.ADMIN_API_KEY = origAdminKey;
+    mockCreateServerClient.mockReset();
+    mockCreateServerClient.mockImplementation(() => {
+      throw new Error('Supabase must not be called in mock mode');
+    });
+  });
   it('validates the default deterministic snapshot cleanly', () => {
     const result = validateMockFixtures(COZY_MOCK_SNAPSHOT);
     expect(result.valid).toBe(true);
@@ -62,5 +90,40 @@ describe('cozyFixtures mock sandbox', () => {
     const result = validateMockFixtures(badSnapshot);
     expect(result.valid).toBe(false);
     expect(result.errors.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('serves seeded posts from getFeed and groups from getMyGroups without calling Supabase in mock mode', async () => {
+    process.env.NEXT_PUBLIC_COZY_MOCK_MODE = 'true';
+    const { getFeed } = await import('@/app/actions/postActions');
+    const { getMyGroups } = await import('@/app/actions/groupActions');
+
+    const feed = await getFeed();
+    expect(feed.posts).toHaveLength(4);
+    expect(feed.nextCursor).toBeNull();
+
+    const groups = await getMyGroups();
+    expect(groups).toHaveLength(2);
+    expect(groups[0].group.name).toBe('Cedar Porch Household');
+    expect(groups[1].group.name).toBe('Mossy Hearth Village');
+    expect(mockCreateServerClient).not.toHaveBeenCalled();
+  });
+
+  it('rejects mock/placeholder SUPABASE_SERVICE_ROLE_KEY on POST /api/maps', async () => {
+    process.env.NEXT_PUBLIC_COZY_MOCK_MODE = 'false';
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'mock-service-role-key-not-a-secret';
+    delete process.env.ADMIN_API_KEY;
+    mockCreateServerClient.mockImplementation(() => ({
+      auth: {
+        getUser: async () => ({ data: { user: null }, error: null }),
+      },
+    }));
+
+    const { POST } = await import('@/app/api/maps/route');
+    const req = new NextRequest('http://localhost:3000/api/maps', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer mock-service-role-key-not-a-secret' },
+    });
+    const res = await POST(req);
+    expect(res.status).toBe(401);
   });
 });
