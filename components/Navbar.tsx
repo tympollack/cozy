@@ -1,8 +1,10 @@
 import Link from 'next/link';
+import { Suspense } from 'react';
 import { Home, Camera, User, Users, Settings } from 'lucide-react';
 import { PointsBadge } from '@/components/PointsBadge';
 import { VibePill } from '@/components/VibePill';
 import { NavbarNotificationBell } from '@/components/NavbarNotificationBell';
+import { NavbarSignInLink } from '@/components/NavbarSignInLink';
 import { createServerClient } from '@/lib/supabase';
 
 export async function Navbar() {
@@ -88,12 +90,18 @@ export async function Navbar() {
               </Link>
             </>
           ) : (
-            <Link
-              href="/login?next=/feed"
-              className="ml-2 text-xs font-800 bg-[var(--cozy-rust)] text-white px-4 py-2 rounded-full hover:scale-105 transition-transform shadow-xs"
+            <Suspense
+              fallback={
+                <Link
+                  href="/login?next=/feed"
+                  className="ml-2 text-xs font-800 bg-[var(--cozy-rust)] text-white px-4 py-2 rounded-full hover:scale-105 transition-transform shadow-xs"
+                >
+                  Sign In
+                </Link>
+              }
             >
-              Sign In
-            </Link>
+              <NavbarSignInLink />
+            </Suspense>
           )}
         </div>
       </nav>

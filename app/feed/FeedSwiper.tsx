@@ -7,36 +7,74 @@ import { getFeed } from '@/app/actions/postActions';
 import { cheerPost } from '@/app/actions/cheerActions';
 import { useCozyCadence } from '@/components/CadenceOfframpWrapper';
 import type { FeedPost } from '@/store/useCozyStore';
-import { Home, RefreshCw } from 'lucide-react';
+import { Home, RefreshCw, Sparkles, X } from 'lucide-react';
+import { getPendingInviteToken, isValidInviteCode, normalizeInviteCode, storePendingInviteToken } from '@/lib/inviteCode';
+import { sanitizeNextUrl } from '@/lib/env';
+
+const GUEST_SWIPE_LIMIT = 10;
+const GUEST_SWIPE_STORAGE_KEY = 'cozy_guest_swipe_count';
 
 interface FeedSwiperProps {
   initialPosts: FeedPost[];
   initialCursor: string | null;
   isAuthenticated?: boolean;
+  currentUserId?: string | null;
+  inviteToken?: string | null;
 }
 
 const CARD_OFFSET = 12;  // px between stacked cards
 const CARD_SCALE  = 0.04; // scale decrement per depth level
 
-export function FeedSwiper({ initialPosts, initialCursor, isAuthenticated = false }: FeedSwiperProps) {
+export function FeedSwiper({
+  initialPosts,
+  initialCursor,
+  isAuthenticated = false,
+  currentUserId = null,
+  inviteToken = null,
+}: FeedSwiperProps) {
   const { appendFeed, setFeedCursor, feed, feedCursor, removeFromFeed, setPoints, addPoints } =
     useCozyStore();
   const { recordSwipe } = useCozyCadence();
 
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [guestSwipes, setGuestSwipes] = useState(0);
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [activeInviteToken, setActiveInviteToken] = useState<string | null>(() =>
+    isValidInviteCode(inviteToken) ? normalizeInviteCode(inviteToken) : null
+  );
   const [isDragging, setIsDragging] = useState(false);
   const [dragX, setDragX] = useState(0);
   const [dragY, setDragY] = useState(0);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [isEmpty, setIsEmpty] = useState(false);
+  const [hasHydrated, setHasHydrated] = useState(false);
   const dragStartRef = useRef({ x: 0, y: 0 });
   const cardRef = useRef<HTMLDivElement>(null);
 
-  // Hydrate store with server-fetched initial data
+  // Hydrate store with server-fetched initial data and restore guest preview counter
   useEffect(() => {
     if (initialPosts.length > 0) {
       appendFeed(initialPosts);
       setFeedCursor(initialCursor);
+    }
+    setHasHydrated(true);
+    if (isValidInviteCode(inviteToken)) {
+      const normalized = normalizeInviteCode(inviteToken);
+      storePendingInviteToken(normalized);
+      setActiveInviteToken(normalized);
+    } else if (typeof window !== 'undefined') {
+      const stored = getPendingInviteToken();
+      if (stored) setActiveInviteToken(stored);
+    }
+    if (!isAuthenticated && typeof window !== 'undefined') {
+      try {
+        const storedCount = Number(window.sessionStorage.getItem(GUEST_SWIPE_STORAGE_KEY) || '0');
+        if (Number.isFinite(storedCount) && storedCount > 0) {
+          setGuestSwipes(Math.min(GUEST_SWIPE_LIMIT, Math.floor(storedCount)));
+        }
+      } catch {
+        // ignore storage errors
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -81,12 +119,30 @@ export function FeedSwiper({ initialPosts, initialCursor, isAuthenticated = fals
   }, [isDragging]);
 
   const dismiss = useCallback(() => {
+    if (!isAuthenticated) {
+      const nextCount = Math.max(currentIndex + 1, guestSwipes + 1);
+      if (nextCount > GUEST_SWIPE_LIMIT) {
+        setShowAuthModal(true);
+        setDragX(0);
+        setDragY(0);
+        setIsDragging(false);
+        return;
+      }
+      setGuestSwipes(nextCount);
+      if (typeof window !== 'undefined') {
+        try {
+          window.sessionStorage.setItem(GUEST_SWIPE_STORAGE_KEY, String(nextCount));
+        } catch {
+          // ignore
+        }
+      }
+    }
     setCurrentIndex((i) => i + 1);
     setDragX(0);
     setDragY(0);
     setIsDragging(false);
     recordSwipe();
-  }, [recordSwipe]);
+  }, [isAuthenticated, currentIndex, guestSwipes, recordSwipe]);
 
   const onPointerUp = useCallback(() => {
     if (!isDragging) return;
@@ -100,36 +156,83 @@ export function FeedSwiper({ initialPosts, initialCursor, isAuthenticated = fals
   }, [isDragging, dragX, dismiss]);
 
   // --- Cheer handler ---
-  const handleCheer = useCallback(async (postId: string) => {
+  const handleCheer = useCallback(async (postId: string): Promise<boolean> => {
+    if (!isAuthenticated) {
+      setShowAuthModal(true);
+      return false;
+    }
     const result = await cheerPost(postId);
     if (result.success && result.newPoints !== undefined) {
       setPoints(result.newPoints);
+      return true;
     }
-  }, [setPoints]);
+    return false;
+  }, [isAuthenticated, setPoints]);
+
+  const loginTarget = sanitizeNextUrl(
+    activeInviteToken ? `/join/${activeInviteToken}` : '/feed',
+    '/feed'
+  );
+  const loginHref = `/login?next=${encodeURIComponent(loginTarget)}`;
 
   // --- Empty state & Auth gating ---
-  const hitAuthLimit = !isAuthenticated && currentIndex >= 7;
+  const hitAuthLimit = !isAuthenticated && (currentIndex >= GUEST_SWIPE_LIMIT || guestSwipes >= GUEST_SWIPE_LIMIT);
 
   if (hitAuthLimit) {
     return (
-      <div className="flex-1 min-h-0 overflow-y-auto flex flex-col items-center justify-center w-full max-w-sm py-6 px-6 text-center">
-        <Home className="w-12 h-12 text-[--cozy-bark] mb-4 opacity-50" />
-        <h2 className="text-xl font-800 text-[--cozy-bark] mb-2">Sign in to see more</h2>
-        <p className="text-[--cozy-muted] mb-8">
-          Join Cozy to keep swiping, share your own space, and cheer on others!
-        </p>
-        <a 
-          href="/login?next=/feed"
-          className="inline-flex min-h-11 items-center justify-center bg-[--cozy-bark] text-white px-8 py-3 rounded-full font-700 shadow-md hover:scale-105 transition-transform"
-        >
-          Sign in with Sunshade Hub
-        </a>
+      <div
+        data-testid="guest-swipe-gate"
+        className="flex-1 min-h-0 overflow-y-auto flex flex-col items-center justify-center w-full max-w-sm py-6 px-6 text-center"
+      >
+        <div className="cozy-glass rounded-3xl p-7 space-y-4 shadow-2xl border border-amber-500/30 w-full">
+          <Home className="w-12 h-12 text-[--cozy-bark] mx-auto opacity-70" />
+          <h2 className="text-xl font-extrabold text-[--cozy-bark]">Sign in to see more</h2>
+          <p className="text-sm text-[--cozy-muted]">
+            You explored all 10 guest preview spaces! Sign in with SunShade SSO to keep swiping, cheer neighbors, and share your own cozy nook.
+          </p>
+          <a
+            href={loginHref}
+            data-testid="guest-gate-login-link"
+            className="inline-flex min-h-11 items-center justify-center bg-amber-500 hover:bg-amber-600 text-stone-950 px-8 py-3 rounded-full font-bold shadow-md transition-colors w-full"
+          >
+            Continue with SunShade SSO
+          </a>
+        </div>
       </div>
     );
   }
 
-  // --- Empty state ---
-  if (isEmpty && visiblePosts.length === 0) {
+  // --- Empty / exhausted state (including short guest previews with < 10 posts) ---
+  const isFeedExhausted =
+    visiblePosts.length === 0 &&
+    !isLoadingMore &&
+    (isEmpty || (hasHydrated && !feedCursor && initialPosts.length > 0));
+
+  if (isFeedExhausted) {
+    if (!isAuthenticated) {
+      return (
+        <div
+          data-testid="guest-preview-complete"
+          className="flex-1 min-h-0 overflow-y-auto flex flex-col items-center justify-center w-full max-w-sm py-6 px-6 text-center"
+        >
+          <div className="cozy-glass rounded-3xl p-7 space-y-4 shadow-2xl border border-amber-500/30 w-full">
+            <Home className="w-12 h-12 text-[--cozy-bark] mx-auto opacity-70" />
+            <h2 className="text-xl font-extrabold text-[--cozy-bark]">You explored all preview spaces</h2>
+            <p className="text-sm text-[--cozy-muted]">
+              Sign in with SunShade SSO to keep discovering cozy homes, cheer neighbors, and share your own nook.
+            </p>
+            <a
+              href={loginHref}
+              data-testid="guest-complete-login-link"
+              className="inline-flex min-h-11 items-center justify-center bg-amber-500 hover:bg-amber-600 text-stone-950 px-8 py-3 rounded-full font-bold shadow-md transition-colors w-full"
+            >
+              Continue with SunShade SSO
+            </a>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="flex-1 min-h-0 overflow-y-auto flex flex-col items-center justify-center gap-6 py-8 sm:py-16 px-4 text-center">
         <div className="text-6xl" role="img" aria-label="House">🏡</div>
@@ -206,6 +309,8 @@ export function FeedSwiper({ initialPosts, initialCursor, isAuthenticated = fals
             >
               <PostCard
                 post={post}
+                currentUserId={currentUserId}
+                onAuthRequired={() => setShowAuthModal(true)}
                 onCheer={() => handleCheer(post.id)}
               />
             </div>
@@ -237,6 +342,44 @@ export function FeedSwiper({ initialPosts, initialCursor, isAuthenticated = fals
       <p className="text-xs text-[--cozy-muted]/60 tabular-nums" aria-live="polite">
         {Math.max(0, feed.length - currentIndex)} homes left to explore
       </p>
+
+      {/* Frosted-glass SSO modal triggered on swipe #11 or guest write actions */}
+      {showAuthModal && !isAuthenticated && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Sign in to Cozy"
+          data-testid="guest-sso-modal"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/70 backdrop-blur-md"
+        >
+          <div className="cozy-glass relative w-full max-w-sm rounded-3xl p-6 text-center space-y-4 shadow-2xl border border-amber-500/35">
+            <button
+              type="button"
+              onClick={() => setShowAuthModal(false)}
+              aria-label="Close sign in dialog"
+              className="absolute top-3 right-3 w-9 h-9 rounded-full flex items-center justify-center text-stone-700 dark:text-stone-200 hover:bg-black/10 cursor-pointer"
+            >
+              <X size={16} />
+            </button>
+            <div className="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center mx-auto">
+              <Sparkles size={22} className="text-[var(--cozy-gold)]" />
+            </div>
+            <h2 className="text-lg font-extrabold text-[--cozy-bark]">
+              Join Cozy via SunShade SSO
+            </h2>
+            <p className="text-xs text-[--cozy-muted] leading-relaxed">
+              Sign in to keep exploring beyond the 10-space guest preview, cheer neighbors, and leave Calling Cards.
+            </p>
+            <a
+              href={loginHref}
+              data-testid="guest-sso-modal-login-link"
+              className="inline-flex w-full min-h-11 items-center justify-center rounded-full bg-amber-500 hover:bg-amber-600 text-stone-950 font-bold text-sm px-6 py-2.5 shadow-md transition-colors"
+            >
+              Sign in with .sunshade.icu
+            </a>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

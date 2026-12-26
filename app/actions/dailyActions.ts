@@ -31,6 +31,8 @@ export interface SubmitDailyResetResult {
   isDualMode?: boolean;
   newPersonalPoints?: number;
   groupsUpdated?: number;
+  expansionTokenAwarded?: boolean;
+  expansionTokenPending?: boolean;
   error?: string;
 }
 
@@ -302,6 +304,52 @@ export async function submitDailySpaceReset(postId: string): Promise<SubmitDaily
       console.warn('[submitDailySpaceReset] Notification resolution error:', notifErr);
     }
 
+    // 7b. Award +1 Expansion Token upon completing a dual Light/Dark daily reset
+    let expansionTokenAwarded = false;
+    let expansionTokenPending = false;
+    if (isDualMode) {
+      let lastTokenError: string | null = null;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const { error: tokenErr } = await service.schema('cozy').rpc('award_expansion_token', {
+            p_user_id: user.id,
+            p_amount: 1,
+          });
+          if (!tokenErr) {
+            expansionTokenAwarded = true;
+            lastTokenError = null;
+            break;
+          }
+          lastTokenError = tokenErr.message;
+          console.warn(
+            `[submitDailySpaceReset] Expansion token RPC attempt ${attempt + 1} failed:`,
+            tokenErr.message
+          );
+        } catch (tokenCatchErr) {
+          lastTokenError =
+            tokenCatchErr instanceof Error ? tokenCatchErr.message : String(tokenCatchErr);
+          console.warn(
+            `[submitDailySpaceReset] Expansion token attempt ${attempt + 1} error:`,
+            tokenCatchErr
+          );
+        }
+      }
+
+      if (!expansionTokenAwarded && lastTokenError) {
+        expansionTokenPending = true;
+        try {
+          await recordPointTransaction({
+            userId: user.id,
+            amount: 0,
+            transactionType: 'expansion_token_pending',
+            description: `Pending Expansion Token (+1) for dual reset [Post: ${postId}] (${lastTokenError})`,
+          });
+        } catch (pendingErr) {
+          console.error('[submitDailySpaceReset] Failed to persist pending token record:', pendingErr);
+        }
+      }
+    }
+
     // 8. Schedule Hub bounty attestation inside Next.js after() for dual Light/Dark resets
     if (isDualMode) {
       const utcDay = startOfDayIso.slice(0, 10);
@@ -332,6 +380,8 @@ export async function submitDailySpaceReset(postId: string): Promise<SubmitDaily
       isDualMode,
       newPersonalPoints,
       groupsUpdated,
+      expansionTokenAwarded,
+      expansionTokenPending,
     };
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Failed to submit daily space reset.';

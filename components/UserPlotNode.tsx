@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import type { GroupMemberWithVibe } from '@/components/GroupMapView';
 import { resolveHabitatSpriteSource, subscribeCozyAssetSwaps } from '@/lib/assetManifest';
 import { useProcessedSprite } from '@/components/useProcessedSprite';
+import { getVibeStatusMeta } from '@/lib/vibeStatus';
 
 // ---------------------------------------------------------------------------
 // Plot size tokens
@@ -173,7 +174,7 @@ function WeatherAura({ vibe, isFuturistic }: { vibe: string; isFuturistic: boole
       </div>
     );
   }
-  if (vibe === 'raincloud') {
+  if (vibe === 'raincloud' || vibe === 'storm') {
     return (
       <div className="absolute inset-0 pointer-events-none z-20 flex flex-col items-center">
         <motion.div
@@ -197,6 +198,40 @@ function WeatherAura({ vibe, isFuturistic }: { vibe: string; isFuturistic: boole
             }}
           />
         ))}
+      </div>
+    );
+  }
+  if (vibe === 'breezy' || vibe === 'breeze') {
+    return (
+      <div className="absolute inset-0 pointer-events-none z-20 flex flex-col items-center">
+        <motion.div
+          className="absolute rounded-full border border-emerald-300/60"
+          style={{ top: 0, width: 40, height: 40 }}
+          animate={{ scale: [0.95, 1.15, 0.95], opacity: [0.35, 0.75, 0.35] }}
+          transition={{ duration: 2.8, repeat: Infinity, ease: 'easeInOut' }}
+        />
+      </div>
+    );
+  }
+  if (vibe === 'starlight') {
+    return (
+      <div className="absolute inset-0 pointer-events-none z-20 flex flex-col items-center">
+        <motion.div
+          className="absolute rounded-full border border-violet-300/70"
+          style={{ top: -2, width: 42, height: 42, boxShadow: '0 0 12px rgba(196,181,253,0.45)' }}
+          animate={{ opacity: [0.45, 0.95, 0.45] }}
+          transition={{ duration: 3.1, repeat: Infinity, ease: 'easeInOut' }}
+        />
+      </div>
+    );
+  }
+  if (vibe === 'foggy') {
+    return (
+      <div className="absolute inset-0 pointer-events-none z-20 flex flex-col items-center">
+        <div
+          className="absolute rounded-full bg-slate-300/35 blur-xs"
+          style={{ top: 4, width: 48, height: 28 }}
+        />
       </div>
     );
   }
@@ -242,7 +277,7 @@ export function UserPlotNode({ member, plotSize, isFuturistic, plotIndex, isSelf
   const initials    = isSelf ? 'YOU' : (member.display_name || 'CN').slice(0, 2).toUpperCase();
   const vibe        = member.vibe_status ?? 'neutral';
   const isRaincloud = vibe === 'raincloud';
-  const vibeEmoji   = vibe === 'sunshine' ? '☀️' : vibe === 'raincloud' ? '🌧️' : '☕';
+  const vibeEmoji   = getVibeStatusMeta(vibe).emoji;
 
   const nameTagBg     = isSelf ? (isFuturistic ? 'rgba(0,180,255,0.22)' : 'rgba(254,243,199,0.98)') : isRaincloud ? 'rgba(30,41,59,0.95)' : isFuturistic ? 'rgba(5,12,24,0.90)' : 'rgba(255,252,248,0.92)';
   const nameTagBorder = isSelf ? (isFuturistic ? '#00dcff' : '#f59e0b') : isRaincloud ? 'rgba(100,116,139,0.50)' : isFuturistic ? 'rgba(0,220,255,0.40)' : 'rgba(217,119,54,0.35)';
@@ -260,6 +295,23 @@ export function UserPlotNode({ member, plotSize, isFuturistic, plotIndex, isSelf
       <div className="relative flex flex-col items-center">
         <VibeAuraRing vibe={vibe} isFuturistic={isFuturistic} auraWidth={auraWidth} />
         <WeatherAura  vibe={vibe} isFuturistic={isFuturistic} />
+        {isRaincloud && !isSelf && (
+          <motion.button
+            type="button"
+            data-testid="raincloud-comfort-beacon"
+            aria-label={`Send warmth to ${displayName}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelectPeer?.(member.user_id, displayName);
+            }}
+            animate={{ scale: [1, 1.15, 1] }}
+            transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+            className="absolute -top-3 z-30 w-6 h-6 rounded-full bg-amber-400 hover:bg-amber-300 text-stone-950 border border-amber-100 shadow-md flex items-center justify-center text-xs cursor-pointer"
+            title={`Send warmth to ${displayName}`}
+          >
+            🌧️
+          </motion.button>
+        )}
         <HabitatSprite
           shellType={member.shell_type}
           isFuturistic={isFuturistic}

@@ -1,18 +1,23 @@
 import { redirect } from 'next/navigation';
-import { createServerClient } from '@/lib/supabase';
+import { normalizeInviteCode, isValidInviteCode } from '@/lib/inviteCode';
+
+interface RootPageProps {
+  searchParams: Promise<{ token?: string; code?: string }>;
+}
 
 /**
- * Splash / root route.
- * Redirects authenticated users to the feed, unauthenticated to login.
- * Renders nothing visible itself.
+ * Root entry route.
+ * Routes authenticated users and guests directly into the calm /feed preview
+ * (guests can swipe 10 Geohash-4 obfuscated spaces before the SSO login gate).
  */
-export default async function RootPage() {
-  const supabase = await createServerClient();
-  const { data: { user } } = await supabase.auth.getUser();
+export default async function RootPage({ searchParams }: RootPageProps) {
+  const params = await searchParams;
+  const rawToken = params?.token || params?.code;
+  const normalized = normalizeInviteCode(rawToken);
 
-  if (user) {
-    redirect('/feed');
-  } else {
-    redirect('/login');
+  if (isValidInviteCode(normalized)) {
+    redirect(`/feed?token=${encodeURIComponent(normalized)}`);
   }
+
+  redirect('/feed');
 }

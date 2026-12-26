@@ -173,7 +173,7 @@ export function OnboardingCarousel() {
                       className={`p-3 rounded-2xl border transition-all flex items-center justify-between cursor-pointer ${
                         isSelected
                           ? 'bg-white dark:bg-[#2c221b] border-amber-500 shadow-md ring-2 ring-amber-500/20'
-                          : 'bg-white/60 dark:bg-stone-850/60 border-amber-200/40 dark:border-stone-700 hover:border-amber-400'
+                          : 'bg-white/60 dark:bg-stone-800/80 border-amber-200/40 dark:border-stone-700 hover:border-amber-400'
                       }`}
                     >
                       <div className="flex items-center gap-2.5">
@@ -188,7 +188,7 @@ export function OnboardingCarousel() {
                         </div>
                       </div>
                       {isSelected && (
-                        <div className="w-5 h-5 rounded-full bg-amber-500 flex items-center justify-center text-white shrink-0">
+                        <div className="w-5 h-5 rounded-full bg-amber-500 flex items-center justify-center text-stone-950 shrink-0">
                           <Check size={12} strokeWidth={3} />
                         </div>
                       )}
@@ -226,7 +226,7 @@ export function OnboardingCarousel() {
                 className={`block rounded-full transition-all duration-300 ${
                   i === currentStepIndex
                     ? `w-7 h-2.5 ${step.dotColor}`
-                    : 'w-2.5 h-2.5 bg-amber-300/60 dark:bg-stone-700'
+                    : 'w-2.5 h-2.5 bg-stone-400/70 dark:bg-stone-600'
                 }`}
               />
             </button>
@@ -240,7 +240,7 @@ export function OnboardingCarousel() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.12 }}
           onClick={handleNext}
-          className={`w-full py-3.5 px-6 rounded-2xl font-900 text-base text-white
+          className={`w-full py-3.5 px-6 rounded-2xl font-bold text-base text-stone-950
             bg-gradient-to-r ${step.accent}
             shadow-xl hover:opacity-95 active:scale-95 transition-all
             flex items-center justify-center gap-2 border border-amber-400/30 cursor-pointer`}
@@ -256,7 +256,7 @@ export function OnboardingCarousel() {
           <button
             type="button"
             onClick={completeOnboarding}
-            className="mt-4 mb-2 flex min-h-8 items-center px-3 py-1.5 text-stone-400 text-sm hover:text-stone-200 transition-colors cursor-pointer"
+            className="mt-1 mb-2 flex min-h-8 items-center px-3 py-1.5 text-stone-600 text-sm font-medium hover:text-stone-900 dark:text-stone-300 dark:hover:text-stone-100 transition-colors cursor-pointer"
           >
             Skip intro
           </button>

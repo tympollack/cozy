@@ -399,5 +399,30 @@ describe('Daily Task & Habit Engine (dailyActions.ts)', () => {
       expect(mockNotificationsTable[0].is_read).toBe(true);
       expect(mockNotificationsTable[0].metadata.status).toBe('completed');
     });
+
+    it('records a durable expansion_token_pending transaction when award_expansion_token fails on dual reset', async () => {
+      mockGetUser.mockResolvedValue({ data: { user: { id: 'user-123' } }, error: null });
+      mockPostsTable = [
+        {
+          id: 'post-dual-token-fail',
+          user_id: 'user-123',
+          light_img_url: 'https://r2.cozy.dev/light.webp',
+          dark_img_url: 'https://r2.cozy.dev/dark.webp',
+          created_at: new Date().toISOString(),
+        },
+      ];
+
+      const res = await submitDailySpaceReset('post-dual-token-fail');
+      expect(res.success).toBe(true);
+      expect(res.expansionTokenAwarded).toBe(false);
+      expect(res.expansionTokenPending).toBe(true);
+      expect(mockRecordTransaction).toHaveBeenCalledWith(
+        expect.objectContaining({
+          userId: 'user-123',
+          amount: 0,
+          transactionType: 'expansion_token_pending',
+        })
+      );
+    });
   });
 });

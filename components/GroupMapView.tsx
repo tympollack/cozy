@@ -24,27 +24,42 @@ export type GroupMemberWithVibe = GroupMemberRow & {
 // Star field — decorative background for futuristic (space) themes
 // ---------------------------------------------------------------------------
 
+const DETERMINISTIC_STARS = Array.from({ length: 24 }, (_, i) => ({
+  size: 1 + ((i * 7) % 3) * 0.75,
+  x: (i * 37 + 13) % 98,
+  y: (i * 53 + 7) % 96,
+  delay: (i * 0.35) % 4,
+  dur: 2.2 + ((i * 11) % 30) / 10,
+}));
+
 function StarField() {
   return (
     <div className="absolute inset-0 pointer-events-none overflow-hidden z-[2]">
-      {Array.from({ length: 24 }).map((_, i) => {
-        const size  = 1 + Math.random() * 2;
-        const x     = Math.random() * 100;
-        const y     = Math.random() * 100;
-        const delay = Math.random() * 4;
-        const dur   = 2 + Math.random() * 3;
-        return (
-          <motion.div
-            key={i}
-            className="absolute rounded-full bg-white"
-            style={{ width: size, height: size, left: `${x}%`, top: `${y}%` }}
-            animate={{ opacity: [0.1, 0.9, 0.1], scale: [0.8, 1.2, 0.8] }}
-            transition={{ duration: dur, delay, repeat: Infinity, ease: 'easeInOut' }}
-          />
-        );
-      })}
+      {DETERMINISTIC_STARS.map((star, i) => (
+        <motion.div
+          key={i}
+          className="absolute rounded-full bg-white"
+          style={{ width: star.size, height: star.size, left: `${star.x}%`, top: `${star.y}%` }}
+          animate={{ opacity: [0.1, 0.9, 0.1], scale: [0.8, 1.2, 0.8] }}
+          transition={{ duration: star.dur, delay: star.delay, repeat: Infinity, ease: 'easeInOut' }}
+        />
+      ))}
     </div>
   );
+}
+
+const AESTHETIC_MILESTONES = [
+  { points: 3000, label: 'Grand Sanctuary' },
+  { points: 1500, label: 'Lantern Festival' },
+  { points: 750, label: 'Blooming Garden' },
+  { points: 350, label: 'Warm Streetlamps' },
+  { points: 150, label: 'Fairy Lights' },
+  { points: 0, label: 'Founding Hearth' },
+] as const;
+
+function getActiveMilestone(pooledPoints: number): string {
+  const match = AESTHETIC_MILESTONES.find((m) => pooledPoints >= m.points);
+  return match ? match.label : 'Founding Hearth';
 }
 
 // ---------------------------------------------------------------------------
@@ -93,6 +108,8 @@ export function GroupMapView({
   const plotSize: PlotSize = totalPlots <= 6 ? 'lg' : totalPlots <= 10 ? 'md' : 'sm';
 
   // Challenge progress
+  const pooledPoints   = Number(group?.pooled_points) || 0;
+  const activeMilestone = getActiveMilestone(pooledPoints);
   const completedCount = activeChallenge?.completedUserIds.length ?? 0;
   const progressPct    = safeMembers.length > 0
     ? Math.min((completedCount / safeMembers.length) * 100, 100)
@@ -161,7 +178,38 @@ export function GroupMapView({
         </span>
       </div>
 
-      {/* ── Layer 10: Anchor-mapped plot nodes */}
+      {/* ── Layer 8: Central Group Anchor (Town Square / Orbital Vault) */}
+      <div
+        data-testid="group-anchor"
+        className="group-anchor-float absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-[15] pointer-events-none"
+      >
+        <div
+          className="flex flex-col items-center gap-0.5 px-3 py-2 rounded-2xl backdrop-blur-md border shadow-xl text-center"
+          style={{
+            background: isFuturistic ? 'rgba(6, 18, 36, 0.88)' : 'rgba(255, 250, 240, 0.92)',
+            borderColor: isFuturistic ? 'rgba(0, 220, 255, 0.45)' : 'rgba(217, 119, 54, 0.45)',
+            color: isFuturistic ? '#e0f7ff' : '#2c1810',
+          }}
+        >
+          <span className="text-base leading-none" aria-hidden="true">
+            {isFuturistic ? '🛸' : '⛲'}
+          </span>
+          <span className="text-[10px] font-bold tracking-wide uppercase">
+            {isFuturistic ? 'Orbital Vault' : 'Town Square'}
+          </span>
+          <span className="text-xs font-extrabold tabular-nums">
+            {pooledPoints.toLocaleString()} pts
+          </span>
+          <span
+            className="text-[9px] font-semibold opacity-85 whitespace-nowrap"
+            data-testid="group-anchor-milestone"
+          >
+            {activeMilestone}
+          </span>
+        </div>
+      </div>
+
+      {/* ── Layer 10: Anchor-mapped plot nodes (depth-sorted by Y) */}
       {visibleAnchors.map((anchor, i) => {
         const member = safeMembers[i] ?? null;
         return (
@@ -169,8 +217,8 @@ export function GroupMapView({
             key={member ? member.user_id : `vacant-${i}`}
             data-testid="plot-anchor"
             data-plot-index={i}
-            className="absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer z-10"
-            style={{ left: `${anchor.x}%`, top: `${anchor.y}%` }}
+            className="absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer"
+            style={{ left: `${anchor.x}%`, top: `${anchor.y}%`, zIndex: 10 + Math.round(anchor.y) }}
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
             whileHover={{ scale: 1.08, y: -4 }}

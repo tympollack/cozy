@@ -4,7 +4,7 @@ import { ArrowLeft, Sparkles, Home } from 'lucide-react';
 import { AvatarChip } from '@digitalcanopy/ui';
 import { createServerClient, createServiceClient } from '@/lib/supabase';
 import { getUserProfileData } from '@/app/actions/profileActions';
-import { getPeerStatus } from '@/app/actions/peerActions';
+import { getPeerStatus, getPendingCallingCards } from '@/app/actions/peerActions';
 import { getPorchDigest } from '@/app/actions/waterfallActions';
 import { getShellDefinition, isSlotInShell } from '@/config/shellDefinitions';
 import { ProfileShell } from '@/components/ProfileShell';
@@ -65,6 +65,8 @@ export default async function PeerProfilePage({ params }: PeerProfilePageProps) 
     shellType,
     expansionTier,
     milestoneTokens,
+    unlockedSlots,
+    expansionTokens,
     themesUnlocked,
     error,
   } = await getUserProfileData(id);
@@ -72,9 +74,9 @@ export default async function PeerProfilePage({ params }: PeerProfilePageProps) 
   // 4. Fetch peer relationship & porch items (private porch gifts only disclosed to owner)
   const isOwner = user?.id === id;
   const peerStatus = await getPeerStatus(user?.id ?? null, id);
-  const porchDigest = isOwner
-    ? await getPorchDigest(id)
-    : { success: true, items: [] };
+  const [porchDigest, pendingCards] = isOwner
+    ? await Promise.all([getPorchDigest(id), getPendingCallingCards(id)])
+    : [{ success: true, items: [] }, []];
 
   const peerName = peerUser?.display_name || 'Neighbor';
   const peerVibe = (peerUser?.vibe_status as VibeStatus) || 'neutral';
@@ -136,12 +138,15 @@ export default async function PeerProfilePage({ params }: PeerProfilePageProps) 
             initialShellType={effectiveShellType}
             initialExpansionTier={expansionTier}
             initialMilestoneTokens={milestoneTokens}
+            initialUnlockedSlots={unlockedSlots}
+            initialExpansionTokens={isOwner ? expansionTokens : 0}
             themesUnlocked={themesUnlocked}
             posts={posts}
             isOwner={isOwner}
             recipientId={id}
             currentUserId={user?.id ?? null}
             peerStatus={peerStatus}
+            pendingCards={pendingCards}
             porchItems={porchDigest.items}
             vibeStatus={peerVibe}
           />
