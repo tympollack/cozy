@@ -4,10 +4,15 @@ import { checkDailyResetStatus, submitDailySpaceReset } from '@/app/actions/dail
 const mockGetUser = vi.fn();
 const mockRpc = vi.fn();
 const mockRecordTransaction = vi.fn();
+const mockEmitHubBountyCompletion = vi.fn();
 
-// Mock Supabase & Ledger
+// Mock Supabase, Ledger & Hub Bounty Bridge
 vi.mock('@/app/actions/ledgerActions', () => ({
   recordPointTransaction: (...args: unknown[]) => mockRecordTransaction(...args),
+}));
+
+vi.mock('@/lib/services/hubBountyBridge', () => ({
+  emitHubBountyCompletion: (...args: unknown[]) => mockEmitHubBountyCompletion(...args),
 }));
 
 let mockPostsTable: Array<Record<string, unknown>> = [];
@@ -143,6 +148,7 @@ describe('Daily Task & Habit Engine (dailyActions.ts)', () => {
     mockGroupMembersTable = [{ user_id: 'user-123', group_id: 'group-abc' }];
     mockTransactionsTable = [];
     mockRecordTransaction.mockResolvedValue(true);
+    mockEmitHubBountyCompletion.mockResolvedValue({ dispatched: false, skipped: true });
     mockRpc.mockResolvedValue({ data: { personal_points: 125, groups_updated: 1 }, error: null });
   });
 
@@ -287,6 +293,7 @@ describe('Daily Task & Habit Engine (dailyActions.ts)', () => {
           transactionType: 'daily_space_reset',
         })
       );
+      expect(mockEmitHubBountyCompletion).not.toHaveBeenCalled();
     });
 
     it('awards +50 points for dual mode upload (Light & Dark) and updates balances', async () => {
@@ -311,6 +318,15 @@ describe('Daily Task & Habit Engine (dailyActions.ts)', () => {
           userId: 'user-123',
           amount: 50,
           transactionType: 'daily_space_reset',
+        })
+      );
+      expect(mockEmitHubBountyCompletion).toHaveBeenCalledTimes(1);
+      expect(mockEmitHubBountyCompletion).toHaveBeenCalledWith(
+        expect.objectContaining({
+          userId: 'user-123',
+          bountySlug: 'cozy-daily-dual-reset',
+          proofRef: 'post-dual',
+          idempotencyKey: expect.stringMatching(/^cozy-daily-dual-reset:user-123:\d{4}-\d{2}-\d{2}$/),
         })
       );
     });

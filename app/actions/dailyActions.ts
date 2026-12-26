@@ -2,6 +2,7 @@
 
 import { createServerClient, createServiceClient } from '@/lib/supabase';
 import { recordPointTransaction } from '@/app/actions/ledgerActions';
+import { emitHubBountyCompletion } from '@/lib/services/hubBountyBridge';
 import { revalidatePath, revalidateTag } from 'next/cache';
 
 // ---------------------------------------------------------------------------
@@ -299,6 +300,18 @@ export async function submitDailySpaceReset(postId: string): Promise<SubmitDaily
       await resolveDailyTaskNotifications({ completedPhase, postId });
     } catch (notifErr) {
       console.warn('[submitDailySpaceReset] Notification resolution error:', notifErr);
+    }
+
+    // 8. Dispatch non-blocking Hub bounty attestation for dual Light/Dark resets
+    if (isDualMode) {
+      const utcDay = startOfDayIso.slice(0, 10);
+      void emitHubBountyCompletion({
+        userId: user.id,
+        bountySlug: 'cozy-daily-dual-reset',
+        idempotencyKey: `cozy-daily-dual-reset:${user.id}:${utcDay}`,
+        proofRef: postId,
+        metadata: { pointsAwarded, groupsUpdated },
+      });
     }
 
     // Revalidate relevant paths and cache tags

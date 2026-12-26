@@ -9,6 +9,7 @@ import {
   type ChallengeActionResult,
 } from '@/lib/challengeDefaults';
 import { recordPointTransaction } from '@/app/actions/ledgerActions';
+import { emitHubBountyCompletion } from '@/lib/services/hubBountyBridge';
 
 /**
  * Creates and pins a new weekly positive challenge for a group. Only admins can create.
@@ -181,6 +182,16 @@ export async function completeGroupChallenge(
     .from('groups')
     .update({ pooled_points: newGroupPts })
     .eq('id', groupId);
+
+  // Dispatch non-blocking Hub bounty attestation for weekly group challenge completion
+  const resolvedChallengeId = challengeRow?.id ?? challengeId;
+  void emitHubBountyCompletion({
+    userId: user.id,
+    bountySlug: 'cozy-weekly-group-challenge',
+    idempotencyKey: `cozy-weekly-group-challenge:${user.id}:${groupId}:${resolvedChallengeId}`,
+    proofRef: resolvedChallengeId,
+    metadata: { groupId, multiplier },
+  });
 
   try {
     revalidateTag('challenges', 'default');
