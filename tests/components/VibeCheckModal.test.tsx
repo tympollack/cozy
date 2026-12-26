@@ -67,7 +67,7 @@ describe('VibeCheckModal Contrast & Accessibility', () => {
     // Explainer subtext
     const subtext = screen.getByText(/Your status floating aura lets peers visually support you on the Village map/i);
     expect(subtext).toBeInTheDocument();
-    expect(subtext.className).toContain('text-stone-400');
+    expect(subtext.className).toContain('text-stone-300');
 
     // Explainer container surface
     const banner = headline.closest('div');
@@ -84,7 +84,7 @@ describe('VibeCheckModal Contrast & Accessibility', () => {
     expect(screen.getByText('NEED SOME WARMTH')).toBeInTheDocument();
 
     const goodHeader = screen.getByText('FEELING GOOD').closest('div');
-    expect(goodHeader?.className).toContain('text-stone-400');
+    expect(goodHeader?.className).toContain('text-stone-300');
     expect(goodHeader?.className).toContain('tracking-wider');
     expect(goodHeader?.className).toContain('uppercase');
   });

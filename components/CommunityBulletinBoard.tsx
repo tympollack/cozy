@@ -607,7 +607,7 @@ export function CommunityBulletinBoard({
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-800 transition-all ${
                     isDone
                       ? 'bg-green-100 dark:bg-green-950/60 text-green-800 dark:text-green-300 border border-green-300 dark:border-green-800 opacity-90 cursor-default'
-                      : 'bg-[--cozy-amber] hover:brightness-105 active:scale-95 text-white shadow-sm'
+                      : 'bg-amber-500 hover:bg-amber-600 active:scale-95 text-stone-950 font-semibold shadow-sm'
                   }`}
                 >
                   {isDone ? (
@@ -695,7 +695,7 @@ export function CommunityBulletinBoard({
               <button
                 onClick={handleCreateChallenge}
                 disabled={!newTitle.trim() || !newDesc.trim()}
-                className="w-full py-3 rounded-2xl bg-[--cozy-amber] hover:brightness-105 active:scale-95 text-white font-800 text-xs shadow-md transition-all mt-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-stone-950 font-semibold text-xs shadow-md transition-all mt-2 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Pin Challenge to Town Square
               </button>

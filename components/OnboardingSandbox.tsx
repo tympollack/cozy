@@ -44,7 +44,7 @@ const CORNER_TEMPLATES = [
     id: 'reading',
     label: 'Reading Chair',
     emoji: '📚',
-    bgGradient: 'from-orange-950/60 via-stone-850 to-stone-900',
+    bgGradient: 'from-orange-950/60 via-stone-800 to-stone-900',
     title: 'Cozy Armchair',
     ambientDesc: 'An armchair with a soft wool throw and worn paperbacks',
   },
@@ -185,6 +185,12 @@ export function OnboardingSandbox({ onComplete, className = '' }: OnboardingSand
       {/* Interactive Photo Canvas */}
       <div
         onClick={handleCanvasClick}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            e.currentTarget.click();
+          }
+        }}
         role="button"
         tabIndex={0}
         aria-label="Interactive corner canvas. Tap to place a sticker."
@@ -286,7 +292,7 @@ export function OnboardingSandbox({ onComplete, className = '' }: OnboardingSand
               type="button"
               onClick={() => setPlacedStickers([])}
               aria-label="Reset stickers"
-              className="p-2 rounded-2xl text-stone-500 hover:text-stone-800 dark:hover:text-amber-200 transition-colors"
+              className="p-2 rounded-2xl text-stone-700 hover:text-stone-900 dark:text-stone-300 dark:hover:text-amber-200 transition-colors"
               title="Clear all stickers"
             >
               <RefreshCw size={14} />
@@ -311,9 +317,9 @@ export function OnboardingSandbox({ onComplete, className = '' }: OnboardingSand
             type="button"
             onClick={handleClaimPoints}
             disabled={isAwarding}
-            className="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-amber-600 via-amber-500 to-amber-600 hover:opacity-95 text-white font-900 text-sm shadow-md hover:scale-[1.01] active:scale-98 transition-all flex items-center justify-center gap-2 cursor-pointer border border-amber-400/40"
+            className="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:opacity-95 text-stone-950 font-bold text-sm shadow-md hover:scale-[1.01] active:scale-98 transition-all flex items-center justify-center gap-2 cursor-pointer border border-amber-400/40"
           >
-            <Sparkles size={16} className="text-amber-200 animate-pulse" />
+            <Sparkles size={16} className="text-stone-900 animate-pulse" />
             <span>{isAwarding ? 'Awarding Points...' : 'Complete First Corner (+50 pts) ✨'}</span>
           </button>
         )}

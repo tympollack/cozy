@@ -192,7 +192,7 @@ export function VibeCheckModal({ isOpen, onClose }: VibeCheckModalProps) {
         <p className="text-sm font-semibold text-stone-100">
           &quot;How&apos;s the weather in your space today?&quot;
         </p>
-        <p className="text-xs text-stone-400 mt-1 leading-relaxed">
+        <p className="text-xs text-stone-300 mt-1 leading-relaxed">
           Your status floating aura lets peers visually support you on the Village map.
         </p>
       </div>
@@ -200,7 +200,7 @@ export function VibeCheckModal({ isOpen, onClose }: VibeCheckModalProps) {
       {/* Render All 6 Vibe Statuses under respective Group Headers */}
       {VIBE_GROUPS.map((group) => (
         <div key={group.id} className="space-y-2">
-          <div className="text-stone-400 text-[11px] font-semibold tracking-wider uppercase flex items-center gap-1.5 px-1 py-1">
+          <div className="text-stone-300 text-[11px] font-semibold tracking-wider uppercase flex items-center gap-1.5 px-1 py-1">
             <span className="opacity-90">{group.icon}</span>
             <span>{group.label}</span>
           </div>
