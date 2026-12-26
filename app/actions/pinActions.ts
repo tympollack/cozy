@@ -7,8 +7,6 @@ import {
   type CreatorPinsDashboardData,
 } from '@/lib/mock/pinFixtures';
 
-export type { CreatorPinMetric, CreatorPinsDashboardData };
-
 export interface PinMetricResult {
   success: boolean;
   count?: number;
