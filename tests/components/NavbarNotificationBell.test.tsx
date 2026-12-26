@@ -12,11 +12,13 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({
     push: vi.fn(),
   }),
+  usePathname: () => '/feed',
 }));
 
 vi.mock('@/app/actions/notificationActions', () => ({
   getUserNotifications: (...args: unknown[]) => mockGetUserNotifications(...args),
   markNotificationAsRead: (...args: unknown[]) => mockMarkNotificationAsRead(...args),
+  markAllNotificationsAsRead: vi.fn().mockResolvedValue({ success: true }),
   triggerDailyTaskNudge: (...args: unknown[]) => mockTriggerDailyTaskNudge(...args),
 }));
 

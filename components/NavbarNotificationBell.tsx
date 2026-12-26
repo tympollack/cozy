@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useTransition } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { usePathname } from 'next/navigation';
 import { Bell } from 'lucide-react';
 import { createBrowserClient } from '@/lib/supabase-browser';
 import {
@@ -25,7 +26,16 @@ export function NavbarNotificationBell({
   const [unreadCount, setUnreadCount] = useState(initialUnreadCount);
   const [notifications, setNotifications] = useState<CozyNotificationItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [isPending, startTransition] = useTransition();
+  const pathname = usePathname();
+  const prevPathnameRef = useRef(pathname);
+
+  // Close drawer when route changes via client navigation
+  useEffect(() => {
+    if (prevPathnameRef.current !== pathname) {
+      prevPathnameRef.current = pathname;
+      setIsOpen(false);
+    }
+  }, [pathname]);
 
   const fetchLatestNotifications = useCallback(async () => {
     setIsLoading(true);
