@@ -5,6 +5,7 @@ import { PostCard } from '@/components/PostCard';
 import { useCozyStore } from '@/store/useCozyStore';
 import { getFeed } from '@/app/actions/postActions';
 import { cheerPost } from '@/app/actions/cheerActions';
+import { useCozyCadence } from '@/components/CadenceOfframpWrapper';
 import type { FeedPost } from '@/store/useCozyStore';
 import { Home, RefreshCw } from 'lucide-react';
 
@@ -20,6 +21,7 @@ const CARD_SCALE  = 0.04; // scale decrement per depth level
 export function FeedSwiper({ initialPosts, initialCursor, isAuthenticated = false }: FeedSwiperProps) {
   const { appendFeed, setFeedCursor, feed, feedCursor, removeFromFeed, setPoints, addPoints } =
     useCozyStore();
+  const { recordSwipe } = useCozyCadence();
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
@@ -83,7 +85,8 @@ export function FeedSwiper({ initialPosts, initialCursor, isAuthenticated = fals
     setDragX(0);
     setDragY(0);
     setIsDragging(false);
-  }, []);
+    recordSwipe();
+  }, [recordSwipe]);
 
   const onPointerUp = useCallback(() => {
     if (!isDragging) return;
