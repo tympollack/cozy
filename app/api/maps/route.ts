@@ -20,8 +20,16 @@ export async function POST(req: NextRequest) {
   try {
     // 1. Check authorization via Bearer token / Admin secret OR authenticated session
     const authHeader = req.headers.get('authorization');
-    const adminSecret = process.env.ADMIN_API_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
-    const isSecretAuthorized = adminSecret && authHeader === `Bearer ${adminSecret}`;
+    const isMockMode = process.env.NEXT_PUBLIC_COZY_MOCK_MODE === 'true';
+    const explicitAdminKey = process.env.ADMIN_API_KEY?.trim() || '';
+    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() || '';
+    const validServiceRole =
+      !isMockMode && serviceRoleKey.length > 0 && !serviceRoleKey.startsWith('mock-')
+        ? serviceRoleKey
+        : '';
+    const adminSecret = !isMockMode ? explicitAdminKey || validServiceRole : '';
+    const isSecretAuthorized =
+      adminSecret.length > 0 && authHeader === `Bearer ${adminSecret}`;
 
     if (!isSecretAuthorized) {
       const supabase = await createServerClient();

@@ -22,6 +22,11 @@ import { isLocalDevelopment } from '@/lib/env';
 function requireEnv(name: string): string {
   const value = process.env[name];
   if (!value) {
+    if (process.env.NEXT_PUBLIC_COZY_MOCK_MODE === 'true') {
+      return name === 'NEXT_PUBLIC_SUPABASE_URL'
+        ? 'https://mock-cozy.local.supabase.co'
+        : 'mock-key-not-a-secret';
+    }
     if (process.env.NODE_ENV !== 'production') {
       throw new Error(`Missing required environment variable: ${name}`);
     }

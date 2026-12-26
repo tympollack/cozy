@@ -14,6 +14,7 @@
     "test:dom": "vitest run --project dom",
     "test:changed": "vitest run --changed",
     "test:coverage": "vitest run --coverage",
+    "seed:mock": "node scripts/seedMock.ts",
     "dod:ui": "node scripts/ui-audit-harness.mjs --routes /,/feed,/groups --viewports mobile:375x667,landscape:800x500,desktop:1280x800"
   },
   "dependencies": {
