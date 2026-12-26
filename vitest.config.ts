@@ -22,7 +22,6 @@ export default defineConfig({
   test: {
     projects: [
       {
-        ...sharedConfig,
         test: {
           name: 'unit',
           include: ['tests/**/*.test.ts'],
@@ -35,7 +34,6 @@ export default defineConfig({
         },
       },
       {
-        ...sharedConfig,
         test: {
           name: 'dom',
           include: ['tests/**/*.test.tsx', 'tests/lib/soundscape.test.ts'],
