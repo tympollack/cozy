@@ -231,8 +231,12 @@ export async function getVillageSuggestions(vibeStatus?: string): Promise<Sugges
       { name: 'Sunlit Glade', emoji: '☀️', desc: 'Bright, cheerful morning routines and high energy', defaultCode: 'sunlit-glade' },
       { name: 'Golden Meadow', emoji: '🌻', desc: 'Warm daylight spaces and communal celebrations', defaultCode: 'golden-meadow' },
     ],
+    breezy: [
+      { name: 'Whispering Pines', emoji: '🌬️', desc: 'Gentle, lighthearted breezes and fresh air', defaultCode: 'whispering-pines' },
+      { name: 'Cedar Canopy', emoji: '🌲', desc: 'Low-friction check-ins and airy corners', defaultCode: 'cedar-canopy' },
+    ],
     breeze: [
-      { name: 'Whispering Pines', emoji: '🍃', desc: 'Gentle, lighthearted breezes and fresh air', defaultCode: 'whispering-pines' },
+      { name: 'Whispering Pines', emoji: '🌬️', desc: 'Gentle, lighthearted breezes and fresh air', defaultCode: 'whispering-pines' },
       { name: 'Cedar Canopy', emoji: '🌲', desc: 'Low-friction check-ins and airy corners', defaultCode: 'cedar-canopy' },
     ],
     starlight: [

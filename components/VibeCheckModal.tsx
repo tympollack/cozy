@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles, Heart, BellOff, Bell } from 'lucide-react';
 import { Modal, SelectableTile } from '@digitalcanopy/ui';
@@ -44,6 +44,20 @@ export function VibeCheckModal({ isOpen, onClose }: VibeCheckModalProps) {
   const [quietMode, setQuietMode] = useState<boolean>(QUIET_MODE_DEFAULTS.has(vibeStatus));
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [confirmationMsg, setConfirmationMsg] = useState<string | null>(null);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (!isOpen && closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    return () => {
+      if (closeTimerRef.current) {
+        clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+    };
+  }, [isOpen]);
 
   const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
   if (isOpen !== prevIsOpen) {
@@ -55,26 +69,31 @@ export function VibeCheckModal({ isOpen, onClose }: VibeCheckModalProps) {
     }
   }
 
-  function handleCardSelect(id: VibeStatus) {
+  function handleCardSelect(id: VibeStatus): boolean {
     setSelected(id);
-    if (QUIET_MODE_DEFAULTS.has(id)) {
-      setQuietMode(true);
-    } else if (id !== selected) {
-      setQuietMode(false);
-    }
+    const nextQuiet = QUIET_MODE_DEFAULTS.has(id)
+      ? true
+      : id !== selected
+      ? false
+      : quietMode;
+    setQuietMode(nextQuiet);
+    return nextQuiet;
   }
 
-  async function handleSelect(status: VibeStatus) {
+  async function handleSelect(status: VibeStatus, explicitQuietMode?: boolean) {
     const prevStatus = useCozyStore.getState().vibeStatus;
     const prevDate = useCozyStore.getState().lastVibeCheckDate;
+    const effectiveQuietMode = explicitQuietMode ?? quietMode;
     setIsSubmitting(true);
     setVibeStatus(status, false);
 
+    let didSucceed = false;
     try {
       const activeGroupId = useCozyStore.getState().groupId ?? undefined;
       const clientOffset = -new Date().getTimezoneOffset();
-      const res = await updateVibeStatus(status, activeGroupId, clientOffset, quietMode);
+      const res = await updateVibeStatus(status, activeGroupId, clientOffset, effectiveQuietMode);
       if (res.success) {
+        didSucceed = true;
         useCozyStore.getState().markVibeCheckedToday();
 
         try {
@@ -138,10 +157,13 @@ export function VibeCheckModal({ isOpen, onClose }: VibeCheckModalProps) {
       setSelected(prevStatus);
     } finally {
       setIsSubmitting(false);
-      setTimeout(() => {
-        setConfirmationMsg(null);
-        onClose();
-      }, 1800);
+      if (didSucceed) {
+        if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = setTimeout(() => {
+          setConfirmationMsg(null);
+          onClose();
+        }, 1800);
+      }
     }
   }
 
@@ -194,8 +216,8 @@ export function VibeCheckModal({ isOpen, onClose }: VibeCheckModalProps) {
                 description={opt.description}
                 disabled={isSubmitting}
                 onClick={() => {
-                  handleCardSelect(opt.id);
-                  handleSelect(opt.id);
+                  const nextQuiet = handleCardSelect(opt.id);
+                  handleSelect(opt.id, nextQuiet);
                 }}
                 trailing={
                   selected === opt.id ? (
