@@ -1,6 +1,31 @@
 'use server';
 
-import { createServerClient } from '@/lib/supabase';
+import { createServerClient, createServiceClient } from '@/lib/supabase';
+import {
+  MOCK_CREATOR_PINS_DASHBOARD,
+  type CreatorPinMetric,
+  type CreatorPinsDashboardData,
+} from '@/lib/mock/pinFixtures';
+
+export type { CreatorPinMetric, CreatorPinsDashboardData };
+
+export interface PinMetricResult {
+  success: boolean;
+  count?: number;
+  error?: string;
+}
+
+function isMakerverseHost(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    return (
+      parsed.hostname === 'makerverse.com' ||
+      parsed.hostname.endsWith('.makerverse.com')
+    );
+  } catch {
+    return false;
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Types
@@ -177,4 +202,185 @@ export async function deleteItemPin(pinId: string): Promise<PinActionResult> {
   }
 
   return { success: true };
+}
+
+// ---------------------------------------------------------------------------
+// Creator Analytics & Demand Signals
+// ---------------------------------------------------------------------------
+
+/**
+ * Fetches the authenticated creator's Shoppable Pins and aggregated metrics.
+ * Returns zero-state counts when the user has 0 pins (never fake metrics).
+ * Only returns mock fixtures when NEXT_PUBLIC_COZY_MOCK_MODE=true.
+ */
+export async function getCreatorPinsDashboard(): Promise<CreatorPinsDashboardData & { error?: string }> {
+  if (process.env.NEXT_PUBLIC_COZY_MOCK_MODE === 'true') {
+    return MOCK_CREATOR_PINS_DASHBOARD;
+  }
+
+  const supabase = await createServerClient();
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    return {
+      pins: [],
+      totalPins: 0,
+      totalClicks: 0,
+      totalDemandSignals: 0,
+      isMockData: false,
+      error: 'Authentication required.',
+    };
+  }
+
+  const { data: pinRows, error: pinsErr } = await supabase
+    .schema('cozy')
+    .from('item_pins')
+    .select('id, post_id, title, url, click_count, demand_signal_count, created_at')
+    .eq('user_id', user.id)
+    .order('created_at', { ascending: false });
+
+  let resolvedRows: Array<{
+    id: string;
+    post_id: string;
+    title: string;
+    url: string;
+    click_count?: number | null;
+    demand_signal_count?: number | null;
+    created_at?: string;
+  }> = [];
+
+  if (pinsErr) {
+    // Graceful fallback if click_count / demand_signal_count migration is pending
+    const { data: legacyRows, error: legacyErr } = await supabase
+      .schema('cozy')
+      .from('item_pins')
+      .select('id, post_id, title, url, created_at')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false });
+
+    if (legacyErr) {
+      console.error('[getCreatorPinsDashboard] query error:', legacyErr.message);
+      return {
+        pins: [],
+        totalPins: 0,
+        totalClicks: 0,
+        totalDemandSignals: 0,
+        isMockData: false,
+        error: 'Failed to load your shoppable pins.',
+      };
+    }
+    resolvedRows = legacyRows ?? [];
+  } else {
+    resolvedRows = pinRows ?? [];
+  }
+
+  if (resolvedRows.length === 0) {
+    return {
+      pins: [],
+      totalPins: 0,
+      totalClicks: 0,
+      totalDemandSignals: 0,
+      isMockData: false,
+    };
+  }
+
+  const postIds = Array.from(new Set(resolvedRows.map((p) => p.post_id).filter(Boolean)));
+  const postMap = new Map<string, { light_img_url?: string | null; dark_img_url?: string | null; shell_slot?: string | null }>();
+
+  if (postIds.length > 0) {
+    const { data: posts, error: postsErr } = await supabase
+      .schema('cozy')
+      .from('posts')
+      .select('id, light_img_url, dark_img_url, shell_slot')
+      .in('id', postIds);
+
+    if (!postsErr && posts) {
+      for (const p of posts) {
+        postMap.set(p.id, p);
+      }
+    }
+  }
+
+  const pins: CreatorPinMetric[] = resolvedRows.map((row) => {
+    const post = postMap.get(row.post_id);
+    return {
+      id: row.id,
+      postId: row.post_id,
+      title: row.title,
+      url: row.url,
+      thumbnailUrl: post?.light_img_url || post?.dark_img_url || null,
+      nookLabel: post?.shell_slot ? post.shell_slot.replace(/_/g, ' ') : 'Unsorted Space',
+      clickCount: Number(row.click_count) || 0,
+      demandSignalCount: Number(row.demand_signal_count) || 0,
+      isMakerverse: isMakerverseHost(row.url),
+      createdAt: row.created_at || new Date().toISOString(),
+    };
+  });
+
+  return {
+    pins,
+    totalPins: pins.length,
+    totalClicks: pins.reduce((sum, p) => sum + p.clickCount, 0),
+    totalDemandSignals: pins.reduce((sum, p) => sum + p.demandSignalCount, 0),
+    isMockData: false,
+  };
+}
+
+/**
+ * Atomically increments outbound link click count for a shoppable pin.
+ */
+export async function trackPinOutboundClick(pinId: string): Promise<PinMetricResult> {
+  if (!pinId) return { success: false, error: 'Pin ID is required.' };
+  if (process.env.NEXT_PUBLIC_COZY_MOCK_MODE === 'true') {
+    return { success: true };
+  }
+
+  const service = createServiceClient();
+  const { data, error } = await service.schema('cozy').rpc('increment_pin_metric', {
+    p_pin_id: pinId,
+    p_metric: 'click',
+  });
+
+  if (error) {
+    console.warn('[trackPinOutboundClick] RPC note:', error.message);
+    return { success: false, error: 'Unable to track pin click.' };
+  }
+
+  return { success: true, count: typeof data === 'number' ? data : undefined };
+}
+
+/**
+ * Atomically increments Maker Network 'Signal Interest' restock count for a pin.
+ */
+export async function signalPinRestockInterest(pinId: string): Promise<PinMetricResult> {
+  if (!pinId) return { success: false, error: 'Pin ID is required.' };
+  if (process.env.NEXT_PUBLIC_COZY_MOCK_MODE === 'true') {
+    return { success: true };
+  }
+
+  const supabase = await createServerClient();
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    return { success: false, error: 'Authentication required.' };
+  }
+
+  const service = createServiceClient();
+  const { data, error } = await service.schema('cozy').rpc('increment_pin_metric', {
+    p_pin_id: pinId,
+    p_metric: 'demand_signal',
+  });
+
+  if (error) {
+    console.warn('[signalPinRestockInterest] RPC note:', error.message);
+    return { success: false, error: 'Unable to signal restock interest.' };
+  }
+
+  return { success: true, count: typeof data === 'number' ? data : undefined };
 }

@@ -14,6 +14,7 @@ import { useCozyStore } from '@/store/useCozyStore';
 import type { FeedPost, PostSticker } from '@/store/useCozyStore';
 import { sendPorchWarmth, type PorchItemType } from '@/app/actions/waterfallActions';
 import { sendCallingCard } from '@/app/actions/neighborActions';
+import { trackPinOutboundClick } from '@/app/actions/pinActions';
 import { getDefaultTimeMode, type CaptureMode } from '@/lib/photoTimeUtils';
 
 // ---------------------------------------------------------------------------
@@ -243,6 +244,9 @@ export function PostCard({ post, onCheer, currentUserId, onAuthRequired, style, 
                     href={pin.url}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() => {
+                      void trackPinOutboundClick(pin.id);
+                    }}
                     className="mt-1 text-amber-400 font-mono font-bold hover:underline flex items-center gap-1"
                   >
                     Shop Item ↗
