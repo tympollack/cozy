@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ChevronLeft, ChevronRight, Crown } from 'lucide-react';
+import { getVibeStatusMeta } from '@/lib/vibeStatus';
 import { AvatarChip } from '@digitalcanopy/ui';
 import type { GroupRow, GroupMemberRow, MyGroupEntry } from '@/app/actions/groupActions';
 import { getGroupPageBundle } from '@/app/actions/groupActions';
@@ -615,7 +616,7 @@ export function GroupDetailClient({
               const memberName = isSelf ? 'You' : (member.display_name || 'Cozy Neighbor');
               const memberPoints = Number(member.points) || 0;
               const memberVibe = member.vibe_status || 'neutral';
-              const vibeIcon = memberVibe === 'sunshine' ? '☀️' : memberVibe === 'raincloud' ? '🌧️' : '☕';
+              const vibeIcon = getVibeStatusMeta(memberVibe).emoji;
 
               return (
                 <div

@@ -96,6 +96,7 @@ export function CommunityBulletinBoard({
     DEFAULT_CHALLENGES.map((c) => ({ ...c, groupId, createdBy: 'admin' }))
   );
   const [completedIds, setCompletedIds] = useState<Set<string>>(new Set());
+  const [challengeError, setChallengeError] = useState<string | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newDesc, setNewDesc] = useState('');
@@ -109,37 +110,38 @@ export function CommunityBulletinBoard({
 
   const prevGroupPooledPointsRef = useRef<{
     groupId: string;
-    points: number | undefined;
+    pooledPoints: number | undefined;
   }>({
     groupId,
-    points: groupPooledPoints,
+    pooledPoints: groupPooledPoints,
   });
 
   useEffect(() => {
     const isGroupChanged = groupId !== prevGroupPooledPointsRef.current.groupId;
     const isPointsChanged =
       groupPooledPoints !== undefined &&
-      groupPooledPoints !== prevGroupPooledPointsRef.current.points;
+      groupPooledPoints !== prevGroupPooledPointsRef.current.pooledPoints;
 
     if (isGroupChanged || isPointsChanged) {
       prevGroupPooledPointsRef.current = {
         groupId,
-        points: groupPooledPoints,
+        pooledPoints: groupPooledPoints,
       };
 
       if (isGroupChanged) {
         setChallenges(DEFAULT_CHALLENGES.map((c) => ({ ...c, groupId, createdBy: 'admin' })));
         setCompletedIds(new Set());
+        setChallengeError(null);
       }
 
       setLocalGroupPoints(
         groupPooledPoints !== undefined ? groupPooledPoints : (groupPoints ?? 0)
       );
     } else if (groupPooledPoints === undefined) {
-      // REV-COZY-01: Reset prevGroupPooledPointsRef points on undefined returns to avoid stale points
+      // REV-COZY-01: Reset cached pooledPoints on undefined returns to avoid stale points
       prevGroupPooledPointsRef.current = {
         groupId,
-        points: undefined,
+        pooledPoints: undefined,
       };
       if (typeof groupPoints === 'number') {
         setLocalGroupPoints(groupPoints);
@@ -160,17 +162,25 @@ export function CommunityBulletinBoard({
   const currentGroupIdRef = useRef(groupId);
   currentGroupIdRef.current = groupId;
 
+  function isActiveStoreGroup(targetGroupId: string): boolean {
+    const activeId = useCozyStore.getState().groupId;
+    return !activeId || activeId === targetGroupId;
+  }
+
   async function handleComplete(chId: string, mult: number) {
     if (completedIds.has(chId)) return;
 
     const targetGroupId = groupId;
     const bonusGroupPts = Math.round(25 * mult);
+    const shouldSyncStoreGroup = isActiveStoreGroup(targetGroupId);
 
     // Optimistic UI update
     setCompletedIds((prev) => new Set(prev).add(chId));
     setLocalGroupPoints((prev) => prev + bonusGroupPts);
     addPoints(15);
-    addGroupPoints(bonusGroupPts);
+    if (shouldSyncStoreGroup) {
+      addGroupPoints(bonusGroupPts);
+    }
 
     try {
       const res = await completeGroupChallenge(targetGroupId, chId);
@@ -184,7 +194,9 @@ export function CommunityBulletinBoard({
       if (res.success) {
         if (isStillCurrentGroup && res.newGroupPoints !== undefined) {
           setLocalGroupPoints(res.newGroupPoints);
-          setGroupPoints(res.newGroupPoints);
+          if (shouldSyncStoreGroup) {
+            setGroupPoints(res.newGroupPoints);
+          }
         }
       } else {
         // Rollback optimistic state on rejected action
@@ -196,6 +208,8 @@ export function CommunityBulletinBoard({
             return next;
           });
           setLocalGroupPoints((prev) => Math.max(0, prev - bonusGroupPts));
+        }
+        if (shouldSyncStoreGroup) {
           addGroupPoints(-bonusGroupPts);
         }
       }
@@ -209,6 +223,8 @@ export function CommunityBulletinBoard({
           return next;
         });
         setLocalGroupPoints((prev) => Math.max(0, prev - bonusGroupPts));
+      }
+      if (shouldSyncStoreGroup) {
         addGroupPoints(-bonusGroupPts);
       }
     }
@@ -219,28 +235,40 @@ export function CommunityBulletinBoard({
   }
 
   async function handleCreateChallenge() {
-    if (!newTitle.trim() || !newDesc.trim()) return;
+    const trimmedTitle = newTitle.trim();
+    const trimmedDesc = newDesc.trim();
+    if (!trimmedTitle || !trimmedDesc) return;
 
+    const targetGroupId = groupId;
+    const optimisticId = `ch-${Date.now()}`;
     const newCh: GroupChallenge = {
-      id: `ch-${Date.now()}`,
-      groupId,
-      title: newTitle.trim(),
-      description: newDesc.trim(),
+      id: optimisticId,
+      groupId: targetGroupId,
+      title: trimmedTitle,
+      description: trimmedDesc,
       multiplier: newMult,
       createdBy: 'admin',
       createdAt: new Date().toISOString(),
       completedUserIds: [],
     };
 
+    setChallengeError(null);
     setChallenges((prev) => [newCh, ...prev]);
     setShowCreateModal(false);
     setNewTitle('');
     setNewDesc('');
 
     try {
-      await createGroupChallenge(groupId, newTitle, newDesc, newMult);
+      const res = await createGroupChallenge(targetGroupId, trimmedTitle, trimmedDesc, newMult);
+      if (!res?.success && currentGroupIdRef.current === targetGroupId) {
+        setChallenges((prev) => prev.filter((c) => c.id !== optimisticId));
+        setChallengeError(res?.error || 'Could not pin challenge. Please try again.');
+      }
     } catch {
-      // Retain optimistic state
+      if (currentGroupIdRef.current === targetGroupId) {
+        setChallenges((prev) => prev.filter((c) => c.id !== optimisticId));
+        setChallengeError('Could not pin challenge. Please try again.');
+      }
     }
   }
 
@@ -281,6 +309,14 @@ export function CommunityBulletinBoard({
       )}
 
       {/* Board Header */}
+      {challengeError && (
+        <div
+          role="alert"
+          className="rounded-xl bg-red-700 text-white px-3 py-2 text-xs font-semibold"
+        >
+          {challengeError}
+        </div>
+      )}
       <div className="flex items-center justify-between pb-3 border-b border-[--cozy-amber]/20 dark:border-stone-800">
         <div className="flex items-center gap-3">
           <div
@@ -571,7 +607,7 @@ export function CommunityBulletinBoard({
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-800 transition-all ${
                     isDone
                       ? 'bg-green-100 dark:bg-green-950/60 text-green-800 dark:text-green-300 border border-green-300 dark:border-green-800 opacity-90 cursor-default'
-                      : 'bg-[--cozy-amber] hover:brightness-105 active:scale-95 text-white shadow-sm'
+                      : 'bg-amber-500 hover:bg-amber-600 active:scale-95 text-stone-950 font-semibold shadow-sm'
                   }`}
                 >
                   {isDone ? (
@@ -659,7 +695,7 @@ export function CommunityBulletinBoard({
               <button
                 onClick={handleCreateChallenge}
                 disabled={!newTitle.trim() || !newDesc.trim()}
-                className="w-full py-3 rounded-2xl bg-[--cozy-amber] hover:brightness-105 active:scale-95 text-white font-800 text-xs shadow-md transition-all mt-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-stone-950 font-semibold text-xs shadow-md transition-all mt-2 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Pin Challenge to Town Square
               </button>

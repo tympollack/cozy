@@ -117,7 +117,10 @@ export function NotificationDrawer({
   onRefresh,
   isLoading = false,
 }: NotificationDrawerProps) {
-  useModalBackButton({ isOpen, onClose });
+  const skipHistoryBackRef = useRef(false);
+  const isOpenRef = useRef(isOpen);
+  isOpenRef.current = isOpen;
+  useModalBackButton({ isOpen, onClose, skipHistoryBackRef });
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<TabType>('all');
   const [isPending, startTransition] = useTransition();
@@ -125,9 +128,22 @@ export function NotificationDrawer({
   const [feedbackToast, setFeedbackToast] = useState<string | null>(null);
   const dismissTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Close drawer on Escape key regardless of focus location inside the drawer
+  useEffect(() => {
+    if (!isOpen || typeof window === 'undefined') return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   // Clear pending timers and feedback banner when drawer closes
   useEffect(() => {
     if (!isOpen) {
+      skipHistoryBackRef.current = false;
       if (dismissTimerRef.current) {
         clearTimeout(dismissTimerRef.current);
         dismissTimerRef.current = null;
@@ -166,7 +182,8 @@ export function NotificationDrawer({
       ? Math.max(0, unreadCount - optimisticUnreadCount)
       : items.filter((n) => !n.isRead).length;
 
-  const handleMarkItemRead = (id: string) => {
+  const handleMarkItemRead = (id: string, options?: { autoDismiss?: boolean }) => {
+    const autoDismiss = options?.autoDismiss ?? true;
     const currentUnread = activeUnreadCount;
     const willBeAllRead = currentUnread <= 1;
 
@@ -187,11 +204,13 @@ export function NotificationDrawer({
 
         if (!result.success) {
           setLocalReadIds(prevLocalReadIds);
-          setFeedbackToast(result.error || 'Failed to mark notification as read');
+          if (isOpenRef.current) {
+            setFeedbackToast(result.error || 'Failed to mark notification as read');
+          }
           return;
         }
 
-        if (willBeAllRead) {
+        if (willBeAllRead && autoDismiss && isOpenRef.current) {
           setFeedbackToast('All caught up ✓');
           onRefresh?.();
           if (dismissTimerRef.current) clearTimeout(dismissTimerRef.current);
@@ -201,7 +220,9 @@ export function NotificationDrawer({
         }
       } catch (err: any) {
         setLocalReadIds(prevLocalReadIds);
-        setFeedbackToast(err?.message || 'Failed to mark notification as read');
+        if (isOpenRef.current) {
+          setFeedbackToast(err?.message || 'Failed to mark notification as read');
+        }
       }
     });
   };
@@ -450,7 +471,7 @@ export function NotificationDrawer({
                           ? 'No system broadcasts'
                           : 'All caught up!'}
                       </p>
-                      <p className="text-xs text-stone-500 mt-1 max-w-xs">
+                      <p className="text-xs text-stone-400 mt-1 max-w-xs">
                         {activeTab === 'daily_task'
                           ? 'You are on track with your cozy space capture routines.'
                           : activeTab === 'peer_checkin'
@@ -535,9 +556,10 @@ export function NotificationDrawer({
                                       type="button"
                                       onClick={(e) => {
                                         e.stopPropagation();
-                                        handleMarkItemRead(item.id);
+                                        skipHistoryBackRef.current = true;
+                                        handleMarkItemRead(item.id, { autoDismiss: false });
                                         onClose();
-                                        router.push(sanitizeInternalUrl(item.metadata?.action_url, '/camera'));
+                                        router.replace(sanitizeInternalUrl(item.metadata?.action_url, '/camera'));
                                       }}
                                       className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 transition-colors cursor-pointer"
                                     >
@@ -550,6 +572,7 @@ export function NotificationDrawer({
 
                                 {item.type === 'peer_checkin' && (
                                   <Link
+                                    replace
                                     href={
                                       item.metadata.group_id
                                         ? `/groups/${item.metadata.group_id}`
@@ -557,7 +580,8 @@ export function NotificationDrawer({
                                     }
                                     onClick={(e) => {
                                       e.stopPropagation();
-                                      handleMarkItemRead(item.id);
+                                      skipHistoryBackRef.current = true;
+                                      handleMarkItemRead(item.id, { autoDismiss: false });
                                       onClose();
                                     }}
                                     className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/30 transition-colors"
@@ -570,10 +594,12 @@ export function NotificationDrawer({
 
                                 {item.type === 'admin_broadcast' && item.metadata?.action_url && (
                                   <Link
+                                    replace
                                     href={sanitizeInternalUrl(item.metadata.action_url, '/')}
                                     onClick={(e) => {
                                       e.stopPropagation();
-                                      handleMarkItemRead(item.id);
+                                      skipHistoryBackRef.current = true;
+                                      handleMarkItemRead(item.id, { autoDismiss: false });
                                       onClose();
                                     }}
                                     className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 transition-colors"

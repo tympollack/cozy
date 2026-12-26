@@ -196,15 +196,24 @@ describe('claimActions server suite (Phase 3 Onboarding)', () => {
   });
 
   describe('getVillageSuggestions', () => {
-    it('returns suggestions for sunshine vibe', async () => {
+    it('returns curated suggestions without DB invite codes for unauthenticated callers', async () => {
+      mockGetUser.mockResolvedValue({ data: { user: null }, error: null });
       const suggestions = await getVillageSuggestions('sunshine');
       expect(suggestions.length).toBeGreaterThan(0);
-      expect(suggestions[0]).toHaveProperty('name');
-      expect(suggestions[0]).toHaveProperty('inviteCode');
+      expect(suggestions[0].inviteCode).toBe('sunlit-glade');
+      expect(suggestions[0].vibeMatch).toBe('sunshine');
+    });
+
+    it('returns DB village suggestions for authenticated callers', async () => {
+      mockGetUser.mockResolvedValue({ data: { user: { id: 'u-auth' } }, error: null });
+      const suggestions = await getVillageSuggestions('sunshine');
+      expect(suggestions.length).toBeGreaterThan(0);
+      expect(suggestions[0].inviteCode).toBe('pine-village');
       expect(suggestions[0].vibeMatch).toBe('sunshine');
     });
 
     it('returns default suggestions for neutral or unknown vibe', async () => {
+      mockGetUser.mockResolvedValue({ data: { user: null }, error: null });
       const suggestions = await getVillageSuggestions('neutral');
       expect(suggestions.length).toBeGreaterThan(0);
       expect(suggestions[0].vibeMatch).toBe('neutral');
