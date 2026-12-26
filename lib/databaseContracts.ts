@@ -35,6 +35,8 @@ export interface DbUser {
   email: string;
   points: number;
   role: string;
+  unlocked_slots?: number;
+  expansion_tokens?: number;
 }
 
 export interface DbPost {
@@ -275,6 +277,28 @@ export class DatabaseContractHarness {
         new_points: sender.points,
         gifts_today: giftsToday,
       };
+    }
+
+    if (procedure === 'unlock_shell_slot') {
+      const userId = params.p_user_id as string;
+      if (ctx.role === 'authenticated' && ctx.userId && userId !== ctx.userId) {
+        return { success: false, unlocked_slots: null, expansion_tokens: null, error_message: 'Unauthorized' };
+      }
+      const user = this.users.get(userId);
+      if (!user) {
+        return { success: false, unlocked_slots: null, expansion_tokens: null, error_message: 'User not found' };
+      }
+      const currentSlots = user.unlocked_slots ?? 1;
+      const currentTokens = user.expansion_tokens ?? 0;
+      if (currentSlots >= 4) {
+        return { success: false, unlocked_slots: currentSlots, expansion_tokens: currentTokens, error_message: 'All 4 room slots are already unlocked.' };
+      }
+      if (currentTokens < 1) {
+        return { success: false, unlocked_slots: currentSlots, expansion_tokens: currentTokens, error_message: 'You need at least 1 Expansion Token to unlock a new room.' };
+      }
+      user.unlocked_slots = currentSlots + 1;
+      user.expansion_tokens = currentTokens - 1;
+      return { success: true, unlocked_slots: user.unlocked_slots, expansion_tokens: user.expansion_tokens, error_message: null };
     }
 
     throw new RpcExecutionError(`Unknown RPC procedure: ${procedure}`);

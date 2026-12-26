@@ -30,6 +30,7 @@ export interface SubmitDailyResetResult {
   isDualMode?: boolean;
   newPersonalPoints?: number;
   groupsUpdated?: number;
+  expansionTokenAwarded?: boolean;
   error?: string;
 }
 
@@ -301,6 +302,24 @@ export async function submitDailySpaceReset(postId: string): Promise<SubmitDaily
       console.warn('[submitDailySpaceReset] Notification resolution error:', notifErr);
     }
 
+    // 7b. Award +1 Expansion Token upon completing a dual Light/Dark daily reset
+    let expansionTokenAwarded = false;
+    if (isDualMode) {
+      try {
+        const { error: tokenErr } = await service.schema('cozy').rpc('award_expansion_token', {
+          p_user_id: user.id,
+          p_amount: 1,
+        });
+        if (tokenErr) {
+          console.warn('[submitDailySpaceReset] Expansion token RPC note:', tokenErr.message);
+        } else {
+          expansionTokenAwarded = true;
+        }
+      } catch (tokenCatchErr) {
+        console.warn('[submitDailySpaceReset] Expansion token error:', tokenCatchErr);
+      }
+    }
+
     // Revalidate relevant paths and cache tags
     try {
       revalidateTag('posts', 'default');
@@ -319,6 +338,7 @@ export async function submitDailySpaceReset(postId: string): Promise<SubmitDaily
       isDualMode,
       newPersonalPoints,
       groupsUpdated,
+      expansionTokenAwarded,
     };
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Failed to submit daily space reset.';

@@ -29,6 +29,7 @@ import {
   assignPostToSlot,
   removePostFromSlot,
   redeemExpansionToken,
+  unlockShellSlot,
 } from '@/app/actions/shellActions';
 import type { UserPost } from '@/store/useCozyStore';
 import { useCozyStore } from '@/store/useCozyStore';
@@ -42,6 +43,8 @@ interface ProfileShellProps {
   initialShellType: string;
   initialExpansionTier: number;
   initialMilestoneTokens: number;
+  initialUnlockedSlots?: number;
+  initialExpansionTokens?: number;
   themesUnlocked: boolean;
   posts: UserPost[];
   isOwner: boolean;
@@ -64,6 +67,8 @@ export function ProfileShell({
   initialShellType,
   initialExpansionTier,
   initialMilestoneTokens,
+  initialUnlockedSlots = 1,
+  initialExpansionTokens = 0,
   themesUnlocked,
   posts: initialPosts,
   isOwner,
@@ -81,6 +86,10 @@ export function ProfileShell({
   const [shellType, setShellType] = useState(initialShellType);
   const [expansionTier, setLocalExpansionTier] = useState(initialExpansionTier);
   const [milestoneTokens, setLocalMilestoneTokens] = useState(initialMilestoneTokens);
+  const [unlockedSlots, setUnlockedSlots] = useState(initialUnlockedSlots);
+  const [expansionTokens, setExpansionTokens] = useState(initialExpansionTokens);
+  const [slotError, setSlotError] = useState<string | null>(null);
+  const [isUnlockingSlot, setIsUnlockingSlot] = useState(false);
   const [selectedSlotForAssignment, setSelectedSlotForAssignment] = useState<ShellSlot | null>(null);
   const [expandedPost, setExpandedPost] = useState<{ post: UserPost; slot: ShellSlot } | null>(null);
   const [isThemeMenuOpen, setIsThemeMenuOpen] = useState(false);
@@ -153,8 +162,13 @@ export function ProfileShell({
   );
 
   const currentShell = getShellDefinition(shellType);
-  const activeSlots = getActiveSlots(currentShell, expansionTier);
-  const lockedSlots = getLockedSlots(currentShell, expansionTier);
+  const tierActiveCount = getActiveSlots(currentShell, expansionTier).length;
+  const effectiveUnlockedCount = Math.min(
+    currentShell.slots.length,
+    Math.max(1, unlockedSlots, tierActiveCount)
+  );
+  const activeSlots = currentShell.slots.slice(0, effectiveUnlockedCount);
+  const lockedSlots = currentShell.slots.slice(effectiveUnlockedCount);
 
   const unassignedPosts = optimisticPosts.filter(
     (p) => !p.shell_slot || !isSlotInShell(p.shell_slot, currentShell)
@@ -216,6 +230,25 @@ export function ProfileShell({
         setLocalMilestoneTokens(result.tokensRemaining ?? 0);
         setMilestoneTokens(result.tokensRemaining ?? 0);
         setUnlockedTier(result.newTier);
+      }
+    });
+  };
+
+  const handleUnlockNextSlot = () => {
+    setSlotError(null);
+    setIsUnlockingSlot(true);
+    startTransition(async () => {
+      try {
+        const result = await unlockShellSlot(pathname);
+        if (result.success && result.unlockedSlots !== undefined) {
+          setUnlockedSlots(result.unlockedSlots);
+          setExpansionTokens(result.expansionTokens ?? Math.max(0, expansionTokens - 1));
+          playCozyChime();
+        } else {
+          setSlotError(result.error || 'Need 1 Expansion Token to unlock this room.');
+        }
+      } finally {
+        setIsUnlockingSlot(false);
       }
     });
   };
@@ -398,6 +431,16 @@ export function ProfileShell({
           )}
         </AnimatePresence>
 
+        {slotError && (
+          <div
+            role="alert"
+            data-testid="slot-unlock-error"
+            className="px-3.5 py-2 rounded-xl bg-red-700 text-white text-xs font-semibold"
+          >
+            {slotError}
+          </div>
+        )}
+
         {/* ── 2.5D Shell Viewport ─────────────────────────────────────────── */}
         <ProfileShellViewport
           currentShell={currentShell}
@@ -414,6 +457,9 @@ export function ProfileShell({
           porchItems={porchItems}
           porchCheerParticles={porchCheerParticles}
           vibeStatus={vibeStatus}
+          expansionTokens={expansionTokens}
+          isUnlockingSlot={isUnlockingSlot}
+          onUnlockSlot={handleUnlockNextSlot}
           onPorchGiftClick={handlePorchGiftClick}
           onSelectEmptySlot={(s) => setSelectedSlotForAssignment(s)}
           onUnassignPost={handleUnassignPost}

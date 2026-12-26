@@ -15,6 +15,8 @@ export interface UserProfilePayload {
   shellType: string;
   expansionTier: number;
   milestoneTokens: number;
+  unlockedSlots: number;
+  expansionTokens: number;
   themesUnlocked: boolean;
   isOwner: boolean;
   userId: string | null;
@@ -67,6 +69,8 @@ export async function getUserProfileData(targetUserId?: string): Promise<UserPro
       shellType: 'default_dollhouse',
       expansionTier: 1,
       milestoneTokens: 0,
+      unlockedSlots: 1,
+      expansionTokens: 0,
       themesUnlocked: false,
       isOwner: false,
       userId: null,
@@ -105,6 +109,8 @@ export async function getUserProfileData(targetUserId?: string): Promise<UserPro
       shellType,
       expansionTier,
       milestoneTokens,
+      unlockedSlots: 1,
+      expansionTokens: 0,
       themesUnlocked,
       isOwner,
       userId: activeUserId,
@@ -112,20 +118,37 @@ export async function getUserProfileData(targetUserId?: string): Promise<UserPro
     };
   }
 
-  const { data: userRow } = await supabase
+  const { data: userRow, error: userRowErr } = await supabase
     .schema('cozy')
     .from('users')
-    .select('vibe_status')
+    .select('vibe_status, unlocked_slots, expansion_tokens')
     .eq('id', activeUserId)
     .maybeSingle();
 
-  const vibeStatus = (userRow?.vibe_status as VibeStatus) || undefined;
+  let vibeStatus = (userRow?.vibe_status as VibeStatus) || undefined;
+  let unlockedSlots = typeof userRow?.unlocked_slots === 'number' ? userRow.unlocked_slots : 1;
+  let expansionTokens = typeof userRow?.expansion_tokens === 'number' ? userRow.expansion_tokens : 0;
+
+  if (userRowErr) {
+    // Fallback if unlocked_slots/expansion_tokens migration is pending
+    const { data: fallbackUser } = await supabase
+      .schema('cozy')
+      .from('users')
+      .select('vibe_status')
+      .eq('id', activeUserId)
+      .maybeSingle();
+    vibeStatus = (fallbackUser?.vibe_status as VibeStatus) || undefined;
+    unlockedSlots = 1;
+    expansionTokens = 0;
+  }
 
   return {
     posts: (postsData ?? []) as UserPost[],
     shellType,
     expansionTier,
     milestoneTokens,
+    unlockedSlots,
+    expansionTokens,
     themesUnlocked,
     isOwner,
     userId: activeUserId,
