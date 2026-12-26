@@ -5,6 +5,7 @@ import { ThemeProvider } from '@/components/ThemeProvider';
 import { OnboardingCarousel } from '@/components/OnboardingCarousel';
 import { AuthListener } from '@/components/AuthListener';
 import { CozyTelemetryProvider } from '@/components/CozyTelemetryProvider';
+import { CadenceOfframpWrapper } from '@/components/CadenceOfframpWrapper';
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://cozy-stag.sunshade.icu';
 
@@ -78,10 +79,12 @@ export default function RootLayout({
       <body className="h-[100dvh] w-full flex flex-col overflow-hidden bg-[var(--cozy-bg-app)] text-[var(--cozy-text-primary)] transition-colors duration-300">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <CozyTelemetryProvider>
-            <AuthListener />
-            <Navbar />
-            <main className="flex-1 min-h-0 flex flex-col relative overflow-y-auto w-full pt-14">{children}</main>
-            <OnboardingCarousel />
+            <CadenceOfframpWrapper>
+              <AuthListener />
+              <Navbar />
+              <main className="flex-1 min-h-0 flex flex-col relative overflow-y-auto w-full pt-14">{children}</main>
+              <OnboardingCarousel />
+            </CadenceOfframpWrapper>
           </CozyTelemetryProvider>
         </ThemeProvider>
       </body>

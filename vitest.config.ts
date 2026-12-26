@@ -24,7 +24,7 @@ export default defineConfig({
       {
         test: {
           name: 'unit',
-          include: ['tests/**/*.test.ts'],
+          include: ['tests/**/*.test.ts', 'lib/__tests__/**/*.test.ts'],
           exclude: ['tests/lib/soundscape.test.ts'],
           environment: 'node',
           globals: true,
@@ -56,6 +56,7 @@ export default defineConfig({
         'lib/databaseContracts.ts',
         'lib/geohash.ts',
         'lib/stickerMath.ts',
+        'lib/pointLedger.ts',
         'lib/cloudflare.ts',
         'store/useCozyStore.ts',
         'app/actions/peerActions.ts',

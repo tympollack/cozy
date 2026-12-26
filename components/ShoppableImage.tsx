@@ -3,7 +3,7 @@
 import React, { useState, useCallback, useTransition } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ShoppingBag, X, ExternalLink, Sparkles } from 'lucide-react';
-import { deleteItemPin } from '@/app/actions/pinActions';
+import { deleteItemPin, trackPinOutboundClick, signalPinRestockInterest } from '@/app/actions/pinActions';
 import type { ItemPin } from '@/store/useCozyStore';
 
 // ---------------------------------------------------------------------------
@@ -160,6 +160,9 @@ function PinDot({ pin, isOwner, onDeleted }: PinDotProps) {
                 href={pin.url}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => {
+                  void trackPinOutboundClick(pin.id);
+                }}
                 className="flex-1 flex items-center justify-center gap-1.5
                   px-3.5 py-2 rounded-xl font-900 text-xs
                   bg-amber-500 hover:bg-amber-400
@@ -170,6 +173,20 @@ function PinDot({ pin, isOwner, onDeleted }: PinDotProps) {
                 <span>{isMakerverse ? 'Makerverse' : 'Shop'}</span>
                 <ExternalLink size={10} className="text-stone-950/80" />
               </a>
+
+              {isMakerverse && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    void signalPinRestockInterest(pin.id);
+                  }}
+                  aria-label="Signal Interest"
+                  title="Signal restock interest to the maker"
+                  className="px-2.5 py-2 rounded-xl text-[10px] font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-900 dark:text-amber-200 border border-amber-500/35 cursor-pointer"
+                >
+                  Signal Interest
+                </button>
+              )}
 
               {/* Delete — only for the post owner */}
               {isOwner && (
