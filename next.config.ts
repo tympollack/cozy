@@ -1,6 +1,8 @@
 /** @type {import('next').NextConfig} */
 // @ts-check
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- CJS interop in next.config
 const { createNextSecurityHeaders } = require('@digitalcanopy/security/next');
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- CJS interop in next.config
 const { createSunshadeCspDirectives } = require('@digitalcanopy/security');
 
 const cspDirectives = createSunshadeCspDirectives({
@@ -11,6 +13,7 @@ const cspDirectives = createSunshadeCspDirectives({
 
 // next-pwa ships CJS — require() is intentional here.
 // It injects a webpack plugin, so we build with --webpack flag.
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- next-pwa ships CJS only
 const withPWA = require('next-pwa')({
   dest: 'public',
   register: true,

@@ -82,6 +82,7 @@ export function sanitizeInternalUrl(url?: unknown, fallback = '/camera'): string
   }
 
   // Disallow control characters or newlines
+  // eslint-disable-next-line no-control-regex -- intentional sanitizer: strips control bytes from user-facing URLs
   if (/[\u0000-\u001F\u007F]/.test(decoded)) {
     return fallback;
   }
@@ -97,7 +98,7 @@ export function sanitizeInternalUrl(url?: unknown, fallback = '/camera'): string
       return fallback;
     }
     // Only permit safe pathname, query, and fragment characters
-    if (/^\/[a-zA-Z0-9_.~%!$&'()*+,;=:@\/?#-]*$/.test(trimmed)) {
+    if (/^\/[a-zA-Z0-9_.~%!$&'()*+,;=:@/?#-]*$/.test(trimmed)) {
       return trimmed;
     }
   } catch {
