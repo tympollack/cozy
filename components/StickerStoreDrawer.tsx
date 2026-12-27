@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useTransition, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
+import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Sparkles, Star, Lock, ShoppingBag, CheckCircle, AlertCircle, RefreshCw, Layers, Check, Gift, Heart } from 'lucide-react';
 import { Skeleton } from '@digitalcanopy/ui';
@@ -299,14 +300,14 @@ export function StickerStoreDrawer({ isOpen, onClose, onPurchased }: StickerStor
                     <div className="flex-1 min-w-0 flex items-center justify-between gap-2 flex-wrap">
                       <span>{feedback.message}</span>
                       {feedback.type === 'success' && (
-                        <a
+                        <Link
                           href="/feed"
                           onClick={onClose}
                           className="px-3 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-800 text-[11px] transition-all hover:scale-105 active:scale-95 shrink-0 inline-flex items-center gap-1 shadow-xs"
                         >
                           <span>Place on Spaces</span>
                           <Sparkles size={11} />
-                        </a>
+                        </Link>
                       )}
                     </div>
                   </div>

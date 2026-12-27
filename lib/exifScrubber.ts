@@ -226,13 +226,8 @@ export async function scrubAndCompressImage(
   }
 
   // 2. Binary fallback if canvas is not available (Node / SSR or unsupported codec)
-  let buffer: ArrayBuffer;
-  try {
-    buffer = await file.arrayBuffer();
-  } catch (err) {
-    // If reading arrayBuffer fails, the file bytes are unreadable (e.g. cloud sync error or I/O failure)
-    throw err;
-  }
+  // If reading arrayBuffer fails, the file bytes are unreadable (e.g. cloud sync error or I/O failure) — the error propagates
+  const buffer: ArrayBuffer = await file.arrayBuffer();
 
   try {
     const cleanBytes = stripExifFromJpegBytes(new Uint8Array(buffer));

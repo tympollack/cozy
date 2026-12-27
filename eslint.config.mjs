@@ -1,10 +1,41 @@
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
+import { react } from "@digitalcanopy/eslint-config/react";
+
+// cozy-specific customizations (max-lines budgets, per-file relaxations)
+// layer on top of the shared ecosystem standard; staged burndown rules
+// sit at the end so they win over every upstream default.
+const stagedBurndown = {
+  rules: {
+    // Measured baseline 2026-12-27 during the shared-config migration.
+    // Each rule promotes to error at zero. Ratchet: --max-warnings in
+    // the lint script. Tracked in the ecosystem lint burndown epic.
+    //   no-explicit-any 84 | react-compiler diagnostics staged warn
+    //   by the shared config itself.
+    "@typescript-eslint/no-explicit-any": "warn",
+    "@typescript-eslint/no-unused-vars": [
+      "warn",
+      {
+        argsIgnorePattern: "^_",
+        varsIgnorePattern: "^_",
+        caughtErrorsIgnorePattern: "^_",
+      },
+    ],
+    "no-empty": "warn",
+    "react/no-unescaped-entities": "warn",
+    // Timing-sensitive hook review and control-flow-subtle assignment
+    // chains — same staged treatment as the ecosystem flagship repos.
+    "react-hooks/exhaustive-deps": "warn",
+    "no-useless-assignment": "warn",
+  },
+};
 
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  ...react,
+  stagedBurndown,
   {
     rules: {
       "max-lines": [
