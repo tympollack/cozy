@@ -7,15 +7,18 @@ import { useCozyStore } from '@/store/useCozyStore';
 
 const mockCompleteGroupChallenge = vi.fn();
 const mockCreateGroupChallenge = vi.fn();
+const mockGetGroupChallenges = vi.fn();
 
 vi.mock('@/app/actions/challengeActions', () => ({
   completeGroupChallenge: (...args: unknown[]) => mockCompleteGroupChallenge(...args),
   createGroupChallenge: (...args: unknown[]) => mockCreateGroupChallenge(...args),
+  getGroupChallenges: (...args: unknown[]) => mockGetGroupChallenges(...args),
 }));
 
 describe('CommunityBulletinBoard Component', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockGetGroupChallenges.mockResolvedValue({ challenges: [], hasMore: false });
     useCozyStore.setState({
       points: 50,
       groupPoints: 350,
@@ -64,7 +67,19 @@ describe('CommunityBulletinBoard Component', () => {
 
   it('allows admins to open modal and pin a weekly challenge', async () => {
     const user = userEvent.setup();
-    mockCreateGroupChallenge.mockResolvedValue({ success: true });
+    mockCreateGroupChallenge.mockResolvedValue({
+      success: true,
+      challenge: {
+        id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+        groupId: 'group-1',
+        title: 'Plant Herb Garden 🌿',
+        description: 'Plant basil and mint for fresh tea.',
+        multiplier: 1.5,
+        createdBy: 'admin',
+        createdAt: new Date().toISOString(),
+        completedUserIds: [],
+      },
+    });
 
     render(
       <CommunityBulletinBoard
@@ -197,7 +212,19 @@ describe('CommunityBulletinBoard Component', () => {
 
   it('[REV-COZY-02] incorporates groupId into change detection ref to detect switching between groups with identical points', async () => {
     const user = userEvent.setup();
-    mockCreateGroupChallenge.mockResolvedValue({ success: true });
+    mockCreateGroupChallenge.mockResolvedValue({
+      success: true,
+      challenge: {
+        id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+        groupId: 'group-1',
+        title: 'Plant Herb Garden 🌿',
+        description: 'Plant basil and mint for fresh tea.',
+        multiplier: 1.5,
+        createdBy: 'admin',
+        createdAt: new Date().toISOString(),
+        completedUserIds: [],
+      },
+    });
 
     const { rerender } = render(
       <CommunityBulletinBoard
@@ -390,6 +417,108 @@ describe('CommunityBulletinBoard Component', () => {
 
     expect(useCozyStore.getState().points).toBe(65);
     expect(useCozyStore.getState().groupPoints).toBe(999);
+  });
+
+  it('keeps custom challenges that reuse a preset title alongside the preset card', async () => {
+    mockGetGroupChallenges.mockResolvedValue({
+      challenges: [
+        {
+          id: '55555555-5555-5555-5555-555555555555',
+          groupId: 'group-1',
+          title: 'Desk & Workspace Refresh 🧹',
+          description: 'Custom admin refresh challenge.',
+          multiplier: 2.0,
+          createdBy: 'admin-1',
+          createdAt: '2026-12-28T00:00:00Z',
+          completedUserIds: [],
+          presetKey: null,
+        },
+      ],
+      hasMore: false,
+    });
+
+    render(<CommunityBulletinBoard groupId="group-1" isAdmin={false} />);
+
+    expect(await screen.findByText('Custom admin refresh challenge.')).toBeInTheDocument();
+    expect(screen.getAllByText('Desk & Workspace Refresh 🧹')).toHaveLength(2);
+  });
+
+  it('renders persisted completions as Completed on reload when currentUserId is included', async () => {
+    mockGetGroupChallenges.mockResolvedValue({
+      challenges: [
+        {
+          id: '66666666-6666-6666-6666-666666666666',
+          groupId: 'group-1',
+          title: 'Evening Tea Ritual',
+          description: 'Brew a quiet cup of chamomile.',
+          multiplier: 1.5,
+          createdBy: 'admin-1',
+          createdAt: '2026-12-28T00:00:00Z',
+          completedUserIds: ['user-1'],
+          presetKey: null,
+        },
+      ],
+      hasMore: false,
+    });
+
+    render(
+      <CommunityBulletinBoard
+        groupId="group-1"
+        isAdmin={false}
+        currentUserId="user-1"
+      />
+    );
+
+    expect(await screen.findByText('Evening Tea Ritual')).toBeInTheDocument();
+    const completedBtn = screen.getByRole('button', { name: /Completed/i });
+    expect(completedBtn).toBeDisabled();
+  });
+
+  it('loads older custom challenges when pagination indicates more pages', async () => {
+    const user = userEvent.setup();
+    mockGetGroupChallenges
+      .mockResolvedValueOnce({
+        challenges: [
+          {
+            id: '77777777-7777-7777-7777-777777777777',
+            groupId: 'group-1',
+            title: 'Newest Custom Challenge',
+            description: 'Page 1 item.',
+            multiplier: 1.5,
+            createdBy: 'admin-1',
+            createdAt: '2026-12-28T00:00:00Z',
+            completedUserIds: [],
+            presetKey: null,
+          },
+        ],
+        hasMore: true,
+      })
+      .mockResolvedValueOnce({
+        challenges: [
+          {
+            id: '88888888-8888-8888-8888-888888888888',
+            groupId: 'group-1',
+            title: 'Older Custom Challenge',
+            description: 'Page 2 item.',
+            multiplier: 1.25,
+            createdBy: 'admin-1',
+            createdAt: '2026-12-20T00:00:00Z',
+            completedUserIds: [],
+            presetKey: null,
+          },
+        ],
+        hasMore: false,
+      });
+
+    render(<CommunityBulletinBoard groupId="group-1" isAdmin={false} />);
+
+    expect(await screen.findByText('Newest Custom Challenge')).toBeInTheDocument();
+    const loadMoreBtn = screen.getByRole('button', { name: /Load older challenges/i });
+    await user.click(loadMoreBtn);
+
+    expect(mockGetGroupChallenges).toHaveBeenNthCalledWith(2, 'group-1', 1, 20);
+    expect(await screen.findByText('Older Custom Challenge')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Load older challenges/i })).not.toBeInTheDocument();
   });
 });
 

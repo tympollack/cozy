@@ -596,6 +596,7 @@ export function GroupDetailClient({
           groupPooledPoints={safeGroup.pooled_points ?? 0}
           isFuturistic={isFuturistic}
           isAdmin={currentRole === 'admin'}
+          currentUserId={currentUserId}
         />
 
         {/* Group Bank */}

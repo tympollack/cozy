@@ -430,9 +430,9 @@ export async function signalPinRestockInterest(pinId: string): Promise<PinMetric
     };
   }
 
-  const { data, error } = await service.schema('cozy').rpc('increment_pin_metric', {
+  const { data, error } = await service.schema('cozy').rpc('signal_pin_demand_once', {
     p_pin_id: pinId,
-    p_metric: 'demand_signal',
+    p_user_id: user.id,
   });
 
   if (error) {
@@ -440,5 +440,20 @@ export async function signalPinRestockInterest(pinId: string): Promise<PinMetric
     return { success: false, error: 'Unable to signal restock interest.' };
   }
 
-  return { success: true, count: typeof data === 'number' ? data : undefined };
+  const row = Array.isArray(data) ? data[0] : data;
+  const recorded = (row as { recorded?: boolean } | null)?.recorded;
+  const count = (row as { demand_signal_count?: number } | null)?.demand_signal_count;
+
+  if (recorded === false) {
+    return {
+      success: true,
+      count: typeof count === 'number' ? count : undefined,
+      error: 'already_signaled',
+    };
+  }
+
+  return {
+    success: true,
+    count: typeof count === 'number' ? count : typeof data === 'number' ? data : undefined,
+  };
 }

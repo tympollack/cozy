@@ -13,10 +13,17 @@ export interface GroupChallenge {
   createdBy: string;
   createdAt: string;
   completedUserIds: string[];
+  presetKey?: string | null;
+}
+
+export interface GroupChallengesPage {
+  challenges: GroupChallenge[];
+  hasMore: boolean;
 }
 
 export interface ChallengeActionResult {
   success: boolean;
+  challenge?: GroupChallenge;
   newPersonalPoints?: number;
   newGroupPoints?: number;
   error?: string;

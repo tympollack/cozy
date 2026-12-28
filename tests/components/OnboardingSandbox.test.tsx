@@ -87,6 +87,11 @@ describe('OnboardingSandbox Component (TASK-COZY-ONBOARD-SANDBOX)', () => {
       (el) => el.style.left === '50%' && el.style.top === '50%'
     );
     expect(placedCentered).toBeTruthy();
+
+    // Pressing Enter on the sticker Remove button must NOT bubble to place another sticker
+    const removeBtn = screen.getAllByRole('button', { name: /Remove/i })[0];
+    fireEvent.keyDown(removeBtn, { key: 'Enter' });
+    expect(screen.getByText(/Starter Demo Stickers \(2 placed\)/i)).toBeInTheDocument();
   });
 
   it('awards 50 points and completes sandbox on claim button click', async () => {

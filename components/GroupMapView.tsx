@@ -126,7 +126,7 @@ export function GroupMapView({
 
   return (
     <div
-      className="relative w-full rounded-3xl overflow-hidden select-none"
+      className="relative isolate w-full rounded-3xl overflow-hidden select-none"
       style={{
         aspectRatio: '4 / 3',
         border: `2px solid ${outerBorder}`,

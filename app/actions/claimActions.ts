@@ -223,7 +223,6 @@ export interface SuggestedVillage {
  * or active community groups for low-friction village onboarding.
  */
 export async function getVillageSuggestions(vibeStatus?: string): Promise<SuggestedVillage[]> {
-  const service = createServiceClient();
   const normalizedVibe = (vibeStatus || 'neutral').toLowerCase();
 
   const CURATED_VILLAGES: Record<string, { name: string; emoji: string; desc: string; defaultCode: string }[]> = {
@@ -263,37 +262,7 @@ export async function getVillageSuggestions(vibeStatus?: string): Promise<Sugges
 
   const matchedCurated = CURATED_VILLAGES[normalizedVibe] || CURATED_VILLAGES.neutral;
 
-  const supabase = await createServerClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-
-  if (!authError && user) {
-    try {
-      const { data: dbGroups } = await service
-        .schema('cozy')
-        .from('groups')
-        .select('id, name, type, invite_code')
-        .limit(6);
-
-      if (dbGroups && dbGroups.length > 0) {
-        return dbGroups.map((g, idx) => ({
-          id: g.id,
-          name: g.name,
-          emoji: matchedCurated[idx % matchedCurated.length]?.emoji || '🌿',
-          type: g.type || 'village',
-          memberCount: 4 + idx * 3,
-          vibeMatch: normalizedVibe,
-          description: matchedCurated[idx % matchedCurated.length]?.desc || 'A peaceful village neighborhood.',
-          inviteCode: g.invite_code,
-        }));
-      }
-    } catch {
-      // Fall back to curated list
-    }
-  }
-
+  // Never disclose live private group invite codes to nonmembers.
   return matchedCurated.map((c, i) => ({
     id: `village-sugg-${i + 1}`,
     name: c.name,

@@ -110,8 +110,16 @@ describe('pinActions analytics and demand signals', () => {
       user_id: 'creator-1',
       url: 'https://makerverse.com/items/lamp',
     };
-    mockRpc.mockResolvedValue({ data: 4, error: null });
+    mockRpc.mockResolvedValue({ data: [{ recorded: true, demand_signal_count: 4 }], error: null });
     const valid = await signalPinRestockInterest(PIN_UUID);
     expect(valid).toEqual({ success: true, count: 4 });
+    expect(mockRpc).toHaveBeenCalledWith('signal_pin_demand_once', {
+      p_pin_id: PIN_UUID,
+      p_user_id: 'viewer-1',
+    });
+
+    mockRpc.mockResolvedValue({ data: [{ recorded: false, demand_signal_count: 4 }], error: null });
+    const duplicate = await signalPinRestockInterest(PIN_UUID);
+    expect(duplicate).toEqual({ success: true, count: 4, error: 'already_signaled' });
   });
 });

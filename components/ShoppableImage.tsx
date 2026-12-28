@@ -4,6 +4,7 @@ import React, { useState, useCallback, useTransition } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ShoppingBag, X, ExternalLink, Sparkles } from 'lucide-react';
 import { deleteItemPin, trackPinOutboundClick, signalPinRestockInterest } from '@/app/actions/pinActions';
+import { sanitizeNextUrl } from '@/lib/env';
 import type { ItemPin } from '@/store/useCozyStore';
 
 // ---------------------------------------------------------------------------
@@ -38,13 +39,16 @@ function isMakerverseUrl(urlStr?: string | null): boolean {
 interface PinDotProps {
   pin: ItemPin;
   isOwner: boolean;
+  currentUserId?: string | null;
   onDeleted: (pinId: string) => void;
 }
 
-function PinDot({ pin, isOwner, onDeleted }: PinDotProps) {
+function PinDot({ pin, isOwner, currentUserId, onDeleted }: PinDotProps) {
   const [isOpen, setIsOpen]           = useState(false);
   const [isPending, startTransition]  = useTransition();
   const [deleteError, setDeleteError] = useState(false);
+  const [signalState, setSignalState] = useState<'idle' | 'saving' | 'sent' | 'duplicate' | 'error'>('idle');
+  const [signalMsg, setSignalMsg]     = useState<string | null>(null);
   const cardRef = React.useRef<HTMLDivElement>(null);
   const isMakerverse = isMakerverseUrl(pin.url);
 
@@ -177,14 +181,42 @@ function PinDot({ pin, isOwner, onDeleted }: PinDotProps) {
               {isMakerverse && (
                 <button
                   type="button"
-                  onClick={() => {
-                    void signalPinRestockInterest(pin.id);
+                  disabled={signalState === 'saving' || signalState === 'sent' || signalState === 'duplicate'}
+                  onClick={async () => {
+                    if (!currentUserId) {
+                      const nextPath =
+                        typeof window !== 'undefined'
+                          ? `${window.location.pathname}${window.location.search}`
+                          : '/feed';
+                      const safeNext = sanitizeNextUrl(nextPath, '/feed');
+                      window.location.assign(`/login?next=${encodeURIComponent(safeNext)}`);
+                      return;
+                    }
+                    setSignalState('saving');
+                    setSignalMsg(null);
+                    const res = await signalPinRestockInterest(pin.id);
+                    if (res.success) {
+                      if (res.error === 'already_signaled') {
+                        setSignalState('duplicate');
+                        setSignalMsg('Already signaled.');
+                      } else {
+                        setSignalState('sent');
+                        setSignalMsg('Interest recorded!');
+                      }
+                    } else {
+                      setSignalState('error');
+                      setSignalMsg(res.error || 'Could not signal interest.');
+                    }
                   }}
                   aria-label="Signal Interest"
                   title="Signal restock interest to the maker"
-                  className="px-2.5 py-2 rounded-xl text-[10px] font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-900 dark:text-amber-200 border border-amber-500/35 cursor-pointer"
+                  className="px-2.5 py-2 rounded-xl text-[10px] font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-900 dark:text-amber-200 border border-amber-500/35 cursor-pointer disabled:opacity-60"
                 >
-                  Signal Interest
+                  {signalState === 'sent' || signalState === 'duplicate'
+                    ? 'Signaled ✓'
+                    : signalState === 'saving'
+                    ? 'Sending…'
+                    : 'Signal Interest'}
                 </button>
               )}
 
@@ -204,6 +236,20 @@ function PinDot({ pin, isOwner, onDeleted }: PinDotProps) {
                 </button>
               )}
             </div>
+
+            {/* Restock signal feedback */}
+            {signalMsg && (
+              <p
+                role="status"
+                className={`mt-2 text-[10px] text-center font-bold ${
+                  signalState === 'error'
+                    ? 'text-red-600 dark:text-red-400'
+                    : 'text-emerald-700 dark:text-emerald-300'
+                }`}
+              >
+                {signalMsg}
+              </p>
+            )}
 
             {/* Delete error inline feedback */}
             {deleteError && (
@@ -271,6 +317,7 @@ export function ShoppableImage({
           key={pin.id}
           pin={pin}
           isOwner={Boolean(currentUserId && currentUserId === pin.user_id)}
+          currentUserId={currentUserId}
           onDeleted={handlePinDeleted}
         />
       ))}

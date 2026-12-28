@@ -32,8 +32,62 @@ export interface SubmitDailyResetResult {
   newPersonalPoints?: number;
   groupsUpdated?: number;
   expansionTokenAwarded?: boolean;
-  expansionTokenPending?: boolean;
+  expansionTokenError?: string;
   error?: string;
+}
+
+async function runDailyDualRewards(params: {
+  service: ReturnType<typeof createServiceClient>;
+  userId: string;
+  postId: string;
+  startOfDayIso: string;
+  pointsAwarded?: number;
+  groupsUpdated?: number;
+}): Promise<{ expansionTokenAwarded: boolean; expansionTokenError?: string }> {
+  const { service, userId, postId, startOfDayIso, pointsAwarded, groupsUpdated } = params;
+  const utcDay = startOfDayIso.slice(0, 10);
+  const idempotencyKey = `daily_dual_reset:${utcDay}`;
+
+  let expansionTokenAwarded = false;
+  let expansionTokenError: string | undefined;
+
+  try {
+    const { data, error: tokenErr } = await service
+      .schema('cozy')
+      .rpc('award_expansion_token_idempotent', {
+        p_user_id: userId,
+        p_idempotency_key: idempotencyKey,
+        p_amount: 1,
+      });
+
+    if (tokenErr) {
+      expansionTokenError = tokenErr.message;
+      console.error('[submitDailySpaceReset] Idempotent expansion token RPC failed:', tokenErr.message);
+    } else {
+      const row = Array.isArray(data) ? data[0] : data;
+      expansionTokenAwarded = Boolean((row as { awarded?: boolean } | null)?.awarded);
+    }
+  } catch (tokenCatchErr) {
+    expansionTokenError =
+      tokenCatchErr instanceof Error ? tokenCatchErr.message : String(tokenCatchErr);
+    console.error('[submitDailySpaceReset] Idempotent expansion token error:', tokenCatchErr);
+  }
+
+  scheduleHubBountyCompletion({
+    userId,
+    bountySlug: 'cozy-daily-dual-reset',
+    idempotencyKey: `cozy-daily-dual-reset:${userId}:${utcDay}`,
+    proofRef: postId,
+    metadata: {
+      ...(pointsAwarded !== undefined ? { pointsAwarded } : {}),
+      ...(groupsUpdated !== undefined ? { groupsUpdated } : {}),
+    },
+  });
+
+  return {
+    expansionTokenAwarded,
+    ...(expansionTokenError ? { expansionTokenError } : {}),
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -181,7 +235,9 @@ export async function submitDailySpaceReset(postId: string): Promise<SubmitDaily
       };
     }
 
-    // 3. Idempotency guard: verify user hasn't already claimed daily reset today
+    const isDualMode = Boolean(post.light_img_url && post.dark_img_url);
+
+    // 3. Idempotency guard: verify user hasn't already claimed daily reset base points today
     const { data: existingTx, error: txCheckErr } = await service
       .schema('cozy')
       .from('transactions')
@@ -195,11 +251,29 @@ export async function submitDailySpaceReset(postId: string): Promise<SubmitDaily
       // Resolve daily task notifications for the uploaded post's phase even if reward is already claimed
       try {
         const { resolveDailyTaskNotifications } = await import('@/app/actions/notificationActions');
-        const isDual = Boolean(post.light_img_url && post.dark_img_url);
-        const completedPhase = isDual ? 'both' : (post.light_img_url ? 'light' : 'dark');
+        const completedPhase = isDualMode ? 'both' : (post.light_img_url ? 'light' : 'dark');
         await resolveDailyTaskNotifications({ completedPhase, postId });
       } catch (notifErr) {
         console.warn('[submitDailySpaceReset] Notification resolution error:', notifErr);
+      }
+
+      // Single-photo reset earlier today must NOT block dual-mode Expansion Token & Hub attestation
+      if (isDualMode) {
+        const dualRewards = await runDailyDualRewards({
+          service,
+          userId: user.id,
+          postId,
+          startOfDayIso,
+        });
+        return {
+          success: false,
+          isDualMode: true,
+          expansionTokenAwarded: dualRewards.expansionTokenAwarded,
+          ...(dualRewards.expansionTokenError
+            ? { expansionTokenError: dualRewards.expansionTokenError }
+            : {}),
+          error: 'Daily space reset already claimed for today.',
+        };
       }
 
       return {
@@ -208,7 +282,6 @@ export async function submitDailySpaceReset(postId: string): Promise<SubmitDaily
       };
     }
 
-    const isDualMode = Boolean(post.light_img_url && post.dark_img_url);
     const pointsAwarded = isDualMode ? 50 : 25;
 
     // 4. Award personal points in cozy.users atomically
@@ -304,62 +377,20 @@ export async function submitDailySpaceReset(postId: string): Promise<SubmitDaily
       console.warn('[submitDailySpaceReset] Notification resolution error:', notifErr);
     }
 
-    // 7b. Award +1 Expansion Token upon completing a dual Light/Dark daily reset
+    // 7b & 8. Idempotent Expansion Token award + Hub bounty attestation inside Next.js after() for dual resets
     let expansionTokenAwarded = false;
-    let expansionTokenPending = false;
+    let expansionTokenError: string | undefined;
     if (isDualMode) {
-      let lastTokenError: string | null = null;
-      for (let attempt = 0; attempt < 2; attempt++) {
-        try {
-          const { error: tokenErr } = await service.schema('cozy').rpc('award_expansion_token', {
-            p_user_id: user.id,
-            p_amount: 1,
-          });
-          if (!tokenErr) {
-            expansionTokenAwarded = true;
-            lastTokenError = null;
-            break;
-          }
-          lastTokenError = tokenErr.message;
-          console.warn(
-            `[submitDailySpaceReset] Expansion token RPC attempt ${attempt + 1} failed:`,
-            tokenErr.message
-          );
-        } catch (tokenCatchErr) {
-          lastTokenError =
-            tokenCatchErr instanceof Error ? tokenCatchErr.message : String(tokenCatchErr);
-          console.warn(
-            `[submitDailySpaceReset] Expansion token attempt ${attempt + 1} error:`,
-            tokenCatchErr
-          );
-        }
-      }
-
-      if (!expansionTokenAwarded && lastTokenError) {
-        expansionTokenPending = true;
-        try {
-          await recordPointTransaction({
-            userId: user.id,
-            amount: 0,
-            transactionType: 'expansion_token_pending',
-            description: `Pending Expansion Token (+1) for dual reset [Post: ${postId}] (${lastTokenError})`,
-          });
-        } catch (pendingErr) {
-          console.error('[submitDailySpaceReset] Failed to persist pending token record:', pendingErr);
-        }
-      }
-    }
-
-    // 8. Schedule Hub bounty attestation inside Next.js after() for dual Light/Dark resets
-    if (isDualMode) {
-      const utcDay = startOfDayIso.slice(0, 10);
-      scheduleHubBountyCompletion({
+      const dualRewards = await runDailyDualRewards({
+        service,
         userId: user.id,
-        bountySlug: 'cozy-daily-dual-reset',
-        idempotencyKey: `cozy-daily-dual-reset:${user.id}:${utcDay}`,
-        proofRef: postId,
-        metadata: { pointsAwarded, groupsUpdated },
+        postId,
+        startOfDayIso,
+        pointsAwarded,
+        groupsUpdated,
       });
+      expansionTokenAwarded = dualRewards.expansionTokenAwarded;
+      expansionTokenError = dualRewards.expansionTokenError;
     }
 
     // Revalidate relevant paths and cache tags
@@ -381,7 +412,7 @@ export async function submitDailySpaceReset(postId: string): Promise<SubmitDaily
       newPersonalPoints,
       groupsUpdated,
       expansionTokenAwarded,
-      expansionTokenPending,
+      ...(expansionTokenError ? { expansionTokenError } : {}),
     };
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Failed to submit daily space reset.';
