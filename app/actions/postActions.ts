@@ -25,7 +25,7 @@ export interface UploadPostResult {
   dailyResetReward?: {
     pointsAwarded?: number;
     expansionTokenAwarded?: boolean;
-    expansionTokenPending?: boolean;
+    expansionTokenError?: string;
   };
   error?: string;
 }
@@ -165,11 +165,15 @@ export async function uploadPost(formData: FormData): Promise<UploadPostResult> 
     try {
       const { submitDailySpaceReset } = await import('@/app/actions/dailyActions');
       const resetRes = await submitDailySpaceReset(extractedPostId as string);
-      if (resetRes.success) {
+      if (resetRes.success || resetRes.expansionTokenAwarded || resetRes.expansionTokenError) {
         dailyResetReward = {
-          pointsAwarded: resetRes.pointsAwarded,
-          expansionTokenAwarded: resetRes.expansionTokenAwarded,
-          expansionTokenPending: resetRes.expansionTokenPending,
+          ...(resetRes.pointsAwarded !== undefined ? { pointsAwarded: resetRes.pointsAwarded } : {}),
+          ...(resetRes.expansionTokenAwarded !== undefined
+            ? { expansionTokenAwarded: resetRes.expansionTokenAwarded }
+            : {}),
+          ...(resetRes.expansionTokenError
+            ? { expansionTokenError: resetRes.expansionTokenError }
+            : {}),
         };
       }
     } catch (resetErr) {

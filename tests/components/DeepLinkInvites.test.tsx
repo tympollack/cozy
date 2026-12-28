@@ -91,6 +91,7 @@ describe('Deep-Link Invites & 10-Card Guest Swipe Preview', () => {
     expect(writeText).toHaveBeenCalledWith('ABC123');
     expect(resolveNavbarLoginHref('ABC123', null)).toBe('/login?next=%2Fjoin%2Fabc123');
     expect(resolveNavbarLoginHref(null, 'XYZ789')).toBe('/login?next=%2Fjoin%2Fxyz789');
+    expect(resolveNavbarLoginHref(null, 'XYZ789', '/join/abc123')).toBe('/login?next=%2Fjoin%2Fabc123');
     expect(resolveNavbarLoginHref('bad!', null)).toBe('/login?next=%2Ffeed');
   });
 

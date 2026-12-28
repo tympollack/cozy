@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { createServerClient } from '@/lib/supabase';
 import { getGroupWithMembers, getMyGroups } from '@/app/actions/groupActions';
 import { getActiveGroupChallenge } from '@/app/actions/challengeActions';
+import { isCozyMockMode } from '@/lib/mock/cozyFixtures';
+import { getMockGroupWithMembers, getMockGroups } from '@/lib/mock/mockRuntime';
 import { GroupDetailClient } from '@/components/GroupDetailClient';
 import { JoinGroupInline } from '@/components/JoinGroupInline';
 import { GROUP_TYPE_META } from '@/config/groupDefinitions';
@@ -15,7 +17,9 @@ interface GroupPageProps {
 
 export async function generateMetadata({ params }: GroupPageProps): Promise<Metadata> {
   const { id } = await params;
-  const result = await getGroupWithMembers(id);
+  const result = isCozyMockMode()
+    ? getMockGroupWithMembers(id)
+    : await getGroupWithMembers(id);
 
   if (!result || !result.currentUserRole) {
     return {
@@ -61,20 +65,29 @@ export async function generateMetadata({ params }: GroupPageProps): Promise<Meta
 export default async function GroupViewPage({ params }: GroupPageProps) {
   const { id } = await params;
 
-  const supabase = await createServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const mockMode = isCozyMockMode();
+  let user: { id: string } | null = null;
+  if (!mockMode) {
+    const supabase = await createServerClient();
+    const {
+      data: { user: authUser },
+    } = await supabase.auth.getUser();
 
-  if (!user) {
-    redirect('/login');
+    if (!authUser) {
+      redirect('/login');
+    }
+    user = authUser;
+  } else {
+    user = { id: 'mock-user-sunshine' };
   }
 
-  const [result, activeChallenge, myGroups] = await Promise.all([
-    getGroupWithMembers(id),
-    getActiveGroupChallenge(id),
-    getMyGroups(),
-  ]);
+  const [result, activeChallenge, myGroups] = mockMode
+    ? [getMockGroupWithMembers(id), null, getMockGroups()]
+    : await Promise.all([
+        getGroupWithMembers(id),
+        getActiveGroupChallenge(id),
+        getMyGroups(),
+      ]);
 
   // ── Graceful Fallback: Group Not Found or Stale State ─────────────
   if (!result || !result.group) {
@@ -179,7 +192,7 @@ export default async function GroupViewPage({ params }: GroupPageProps) {
       members={members ?? []}
       currentUserRole={currentUserRole}
       memberCount={memberCount ?? members?.length ?? 0}
-      currentUserId={user.id}
+      currentUserId={user?.id ?? 'mock-user-sunshine'}
       activeChallenge={activeChallenge}
       myGroups={myGroups}
       initialMapTheme={result.mapTheme}

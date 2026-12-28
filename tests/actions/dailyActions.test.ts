@@ -21,6 +21,7 @@ let mockGroupsTable: Record<string, { pooled_points: number }> = {};
 let mockGroupMembersTable: Array<{ user_id: string; group_id: string }> = [];
 let mockTransactionsTable: Array<{ id: string; user_id: string; transaction_type: string; created_at?: string }> = [];
 let mockNotificationsTable: Array<{ id: string; user_id: string; type: string; is_read: boolean; metadata: any; created_at?: string }> = [];
+const mockServiceRpc = vi.fn();
 
 vi.mock('@/lib/supabase', () => ({
   createServerClient: async () => ({
@@ -33,6 +34,7 @@ vi.mock('@/lib/supabase', () => ({
   }),
   createServiceClient: () => ({
     schema: () => ({
+      rpc: (...args: unknown[]) => mockServiceRpc(...args),
       from: (tableName: string) => ({
         select: (cols: string) => ({
           eq: (col1: string, val1: unknown) => ({
@@ -149,6 +151,8 @@ describe('Daily Task & Habit Engine (dailyActions.ts)', () => {
     mockTransactionsTable = [];
     mockRecordTransaction.mockResolvedValue(true);
     mockScheduleHubBountyCompletion.mockReset();
+    mockServiceRpc.mockReset();
+    mockServiceRpc.mockResolvedValue({ data: [{ awarded: true, expansion_tokens: 1 }], error: null });
     mockRpc.mockResolvedValue({ data: { personal_points: 125, groups_updated: 1 }, error: null });
   });
 
@@ -400,8 +404,9 @@ describe('Daily Task & Habit Engine (dailyActions.ts)', () => {
       expect(mockNotificationsTable[0].metadata.status).toBe('completed');
     });
 
-    it('records a durable expansion_token_pending transaction when award_expansion_token fails on dual reset', async () => {
+    it('reports expansionTokenError when award_expansion_token_idempotent fails without writing bogus pending ledger row', async () => {
       mockGetUser.mockResolvedValue({ data: { user: { id: 'user-123' } }, error: null });
+      mockServiceRpc.mockResolvedValue({ data: null, error: { message: 'rpc offline' } });
       mockPostsTable = [
         {
           id: 'post-dual-token-fail',
@@ -415,14 +420,45 @@ describe('Daily Task & Habit Engine (dailyActions.ts)', () => {
       const res = await submitDailySpaceReset('post-dual-token-fail');
       expect(res.success).toBe(true);
       expect(res.expansionTokenAwarded).toBe(false);
-      expect(res.expansionTokenPending).toBe(true);
-      expect(mockRecordTransaction).toHaveBeenCalledWith(
+      expect(res.expansionTokenError).toContain('rpc offline');
+      expect(mockRecordTransaction).not.toHaveBeenCalledWith(
+        expect.objectContaining({ transactionType: 'expansion_token_pending' })
+      );
+    });
+
+    it('awards idempotent dual rewards even when a single-photo reset already claimed base points today', async () => {
+      mockGetUser.mockResolvedValue({ data: { user: { id: 'user-123' } }, error: null });
+      mockTransactionsTable = [
+        {
+          id: 'tx-morning-single',
+          user_id: 'user-123',
+          transaction_type: 'daily_space_reset',
+          created_at: new Date().toISOString(),
+        },
+      ];
+      mockPostsTable = [
+        {
+          id: 'post-evening-dual',
+          user_id: 'user-123',
+          light_img_url: 'https://r2.cozy.dev/light.webp',
+          dark_img_url: 'https://r2.cozy.dev/dark.webp',
+          created_at: new Date().toISOString(),
+        },
+      ];
+
+      const res = await submitDailySpaceReset('post-evening-dual');
+      expect(res.success).toBe(false);
+      expect(res.isDualMode).toBe(true);
+      expect(res.expansionTokenAwarded).toBe(true);
+      expect(mockServiceRpc).toHaveBeenCalledWith(
+        'award_expansion_token_idempotent',
         expect.objectContaining({
-          userId: 'user-123',
-          amount: 0,
-          transactionType: 'expansion_token_pending',
+          p_user_id: 'user-123',
+          p_idempotency_key: expect.stringMatching(/^daily_dual_reset:\d{4}-\d{2}-\d{2}$/),
+          p_amount: 1,
         })
       );
+      expect(mockScheduleHubBountyCompletion).toHaveBeenCalledTimes(1);
     });
   });
 });

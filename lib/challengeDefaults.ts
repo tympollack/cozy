@@ -17,6 +17,7 @@ export interface GroupChallenge {
 
 export interface ChallengeActionResult {
   success: boolean;
+  challenge?: GroupChallenge;
   newPersonalPoints?: number;
   newGroupPoints?: number;
   error?: string;

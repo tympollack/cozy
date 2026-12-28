@@ -204,11 +204,12 @@ describe('claimActions server suite (Phase 3 Onboarding)', () => {
       expect(suggestions[0].vibeMatch).toBe('sunshine');
     });
 
-    it('returns DB village suggestions for authenticated callers', async () => {
+    it('never exposes private DB group invite codes even to authenticated callers', async () => {
       mockGetUser.mockResolvedValue({ data: { user: { id: 'u-auth' } }, error: null });
       const suggestions = await getVillageSuggestions('sunshine');
       expect(suggestions.length).toBeGreaterThan(0);
-      expect(suggestions[0].inviteCode).toBe('pine-village');
+      expect(suggestions[0].inviteCode).toBe('sunlit-glade');
+      expect(suggestions[0].inviteCode).not.toBe('pine-village');
       expect(suggestions[0].vibeMatch).toBe('sunshine');
     });
 

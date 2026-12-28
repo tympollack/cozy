@@ -6,6 +6,7 @@ import { CheckCircle2, Pin, Plus, Sparkles, Trophy } from 'lucide-react';
 import {
   completeGroupChallenge,
   createGroupChallenge,
+  getGroupChallenges,
 } from '@/app/actions/challengeActions';
 import {
   DEFAULT_CHALLENGES,
@@ -95,6 +96,7 @@ export function CommunityBulletinBoard({
   const [challenges, setChallenges] = useState<GroupChallenge[]>(
     DEFAULT_CHALLENGES.map((c) => ({ ...c, groupId, createdBy: 'admin' }))
   );
+  const [pendingChallengeIds, setPendingChallengeIds] = useState<Set<string>>(new Set());
   const [completedIds, setCompletedIds] = useState<Set<string>>(new Set());
   const [challengeError, setChallengeError] = useState<string | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -130,6 +132,7 @@ export function CommunityBulletinBoard({
 
       if (isGroupChanged) {
         setChallenges(DEFAULT_CHALLENGES.map((c) => ({ ...c, groupId, createdBy: 'admin' })));
+        setPendingChallengeIds(new Set());
         setCompletedIds(new Set());
         setChallengeError(null);
       }
@@ -162,13 +165,30 @@ export function CommunityBulletinBoard({
   const currentGroupIdRef = useRef(groupId);
   currentGroupIdRef.current = groupId;
 
+  useEffect(() => {
+    let active = true;
+    const targetGroupId = groupId;
+    getGroupChallenges(targetGroupId).then((saved) => {
+      if (!active || !Array.isArray(saved) || saved.length === 0) return;
+      const presetTitles = new Set(DEFAULT_CHALLENGES.map((d) => d.title));
+      const customSaved = saved.filter((c) => !presetTitles.has(c.title));
+      if (customSaved.length === 0) return;
+      setChallenges((prev) => {
+        const existingIds = new Set(customSaved.map((c) => c.id));
+        const remaining = prev.filter((c) => !existingIds.has(c.id));
+        return [...customSaved, ...remaining];
+      });
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [groupId]);
+
   function isActiveStoreGroup(targetGroupId: string): boolean {
     const activeId = useCozyStore.getState().groupId;
     return !activeId || activeId === targetGroupId;
   }
 
   async function handleComplete(chId: string, mult: number) {
-    if (completedIds.has(chId)) return;
+    if (completedIds.has(chId) || pendingChallengeIds.has(chId)) return;
 
     const targetGroupId = groupId;
     const bonusGroupPts = Math.round(25 * mult);
@@ -253,6 +273,7 @@ export function CommunityBulletinBoard({
     };
 
     setChallengeError(null);
+    setPendingChallengeIds((prev) => new Set(prev).add(optimisticId));
     setChallenges((prev) => [newCh, ...prev]);
     setShowCreateModal(false);
     setNewTitle('');
@@ -260,7 +281,11 @@ export function CommunityBulletinBoard({
 
     try {
       const res = await createGroupChallenge(targetGroupId, trimmedTitle, trimmedDesc, newMult);
-      if (!res?.success && currentGroupIdRef.current === targetGroupId) {
+      if (currentGroupIdRef.current !== targetGroupId) return;
+      if (res?.success && res.challenge) {
+        const saved = res.challenge;
+        setChallenges((prev) => prev.map((c) => (c.id === optimisticId ? saved : c)));
+      } else {
         setChallenges((prev) => prev.filter((c) => c.id !== optimisticId));
         setChallengeError(res?.error || 'Could not pin challenge. Please try again.');
       }
@@ -268,6 +293,14 @@ export function CommunityBulletinBoard({
       if (currentGroupIdRef.current === targetGroupId) {
         setChallenges((prev) => prev.filter((c) => c.id !== optimisticId));
         setChallengeError('Could not pin challenge. Please try again.');
+      }
+    } finally {
+      if (currentGroupIdRef.current === targetGroupId) {
+        setPendingChallengeIds((prev) => {
+          const next = new Set(prev);
+          next.delete(optimisticId);
+          return next;
+        });
       }
     }
   }
@@ -544,6 +577,7 @@ export function CommunityBulletinBoard({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
         {challenges.map((ch) => {
           const isDone = completedIds.has(ch.id);
+          const isSaving = pendingChallengeIds.has(ch.id);
           return (
             <motion.div
               key={ch.id}
@@ -603,7 +637,7 @@ export function CommunityBulletinBoard({
 
                 <button
                   onClick={() => handleComplete(ch.id, ch.multiplier)}
-                  disabled={isDone}
+                  disabled={isDone || isSaving}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-800 transition-all ${
                     isDone
                       ? 'bg-green-100 dark:bg-green-950/60 text-green-800 dark:text-green-300 border border-green-300 dark:border-green-800 opacity-90 cursor-default'

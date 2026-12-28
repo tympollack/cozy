@@ -2,15 +2,27 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { getPendingInviteToken, isValidInviteCode, normalizeInviteCode } from '@/lib/inviteCode';
 import { sanitizeNextUrl } from '@/lib/env';
 
+export function extractInviteCodeFromPath(pathname?: string | null): string | null {
+  if (!pathname) return null;
+  const match = pathname.match(/^\/join\/([^/?#]+)\/?$/i);
+  if (!match) return null;
+  const decoded = decodeURIComponent(match[1]);
+  return isValidInviteCode(decoded) ? normalizeInviteCode(decoded) : null;
+}
+
 export function resolveNavbarLoginHref(
   inviteParam?: string | null,
-  storedInvite?: string | null
+  storedInvite?: string | null,
+  pathname?: string | null
 ): string {
-  const candidate = isValidInviteCode(inviteParam)
+  const pathInvite = extractInviteCodeFromPath(pathname);
+  const candidate = pathInvite
+    ? pathInvite
+    : isValidInviteCode(inviteParam)
     ? normalizeInviteCode(inviteParam)
     : isValidInviteCode(storedInvite)
     ? normalizeInviteCode(storedInvite)
@@ -20,15 +32,17 @@ export function resolveNavbarLoginHref(
 }
 
 export function NavbarSignInLink() {
+  const pathname = usePathname();
   const searchParams = useSearchParams();
-  const paramInvite = searchParams.get('invite') || searchParams.get('token');
+  const paramInvite =
+    searchParams.get('invite') || searchParams.get('token') || searchParams.get('code');
   const [storedInvite, setStoredInvite] = useState<string | null>(null);
 
   useEffect(() => {
     setStoredInvite(getPendingInviteToken());
-  }, [paramInvite]);
+  }, [pathname, paramInvite]);
 
-  const href = resolveNavbarLoginHref(paramInvite, storedInvite);
+  const href = resolveNavbarLoginHref(paramInvite, storedInvite, pathname);
 
   return (
     <Link

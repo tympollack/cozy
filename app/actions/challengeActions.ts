@@ -45,25 +45,44 @@ export async function createGroupChallenge(
     return { success: false, error: 'Only group admins can pin weekly challenges.' };
   }
 
-  try {
-    await service.schema('cozy').from('group_challenges').insert({
+  const { data: inserted, error: insertError } = await service
+    .schema('cozy')
+    .from('group_challenges')
+    .insert({
       group_id: groupId,
       title: title.trim(),
       description: description.trim(),
       multiplier,
       created_by: user.id,
       completed_user_ids: [],
-    });
-  } catch (err: unknown) {
-    console.info('[createGroupChallenge] Fallback note:', err);
+    })
+    .select('*')
+    .single();
+
+  if (insertError || !inserted) {
+    console.error('[createGroupChallenge] Insert error:', insertError?.message);
+    return { success: false, error: 'Could not save challenge. Please try again.' };
   }
+
+  const savedChallenge: GroupChallenge = {
+    id: inserted.id,
+    groupId: inserted.group_id,
+    title: inserted.title,
+    description: inserted.description,
+    multiplier: inserted.multiplier ?? multiplier,
+    createdBy: inserted.created_by,
+    createdAt: inserted.created_at,
+    completedUserIds: Array.isArray(inserted.completed_user_ids)
+      ? inserted.completed_user_ids
+      : [],
+  };
 
   try {
     revalidateTag('challenges', 'default');
     revalidateTag('groups', 'default');
   } catch {}
   revalidatePath(`/groups/${groupId}`);
-  return { success: true };
+  return { success: true, challenge: savedChallenge };
 }
 
 /**
@@ -290,4 +309,56 @@ export const getActiveGroupChallenge = cache(async (
     return null;
   }
 });
+
+/**
+ * Returns all persisted challenges for a group (newest first), or an empty array.
+ * Requires the caller to be authenticated and a member of the group.
+ */
+export async function getGroupChallenges(groupId: string): Promise<GroupChallenge[]> {
+  try {
+    const supabase = await createServerClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) return [];
+
+    const service = createServiceClient();
+    const { data: membership, error: memberErr } = await service
+      .schema('cozy')
+      .from('group_members')
+      .select('role')
+      .eq('group_id', groupId)
+      .eq('user_id', user.id)
+      .maybeSingle();
+
+    if (memberErr || !membership) return [];
+
+    const { data, error } = await service
+      .schema('cozy')
+      .from('group_challenges')
+      .select('*')
+      .eq('group_id', groupId)
+      .order('created_at', { ascending: false })
+      .limit(20);
+
+    if (error || !data) return [];
+
+    return data.map((row) => ({
+      id: row.id,
+      groupId: row.group_id,
+      title: row.title,
+      description: row.description,
+      multiplier: row.multiplier ?? 1.5,
+      createdBy: row.created_by,
+      createdAt: row.created_at,
+      completedUserIds: Array.isArray(row.completed_user_ids)
+        ? row.completed_user_ids
+        : [],
+    }));
+  } catch {
+    return [];
+  }
+}
 

@@ -7,15 +7,18 @@ import { useCozyStore } from '@/store/useCozyStore';
 
 const mockCompleteGroupChallenge = vi.fn();
 const mockCreateGroupChallenge = vi.fn();
+const mockGetGroupChallenges = vi.fn();
 
 vi.mock('@/app/actions/challengeActions', () => ({
   completeGroupChallenge: (...args: unknown[]) => mockCompleteGroupChallenge(...args),
   createGroupChallenge: (...args: unknown[]) => mockCreateGroupChallenge(...args),
+  getGroupChallenges: (...args: unknown[]) => mockGetGroupChallenges(...args),
 }));
 
 describe('CommunityBulletinBoard Component', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockGetGroupChallenges.mockResolvedValue([]);
     useCozyStore.setState({
       points: 50,
       groupPoints: 350,
@@ -64,7 +67,19 @@ describe('CommunityBulletinBoard Component', () => {
 
   it('allows admins to open modal and pin a weekly challenge', async () => {
     const user = userEvent.setup();
-    mockCreateGroupChallenge.mockResolvedValue({ success: true });
+    mockCreateGroupChallenge.mockResolvedValue({
+      success: true,
+      challenge: {
+        id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+        groupId: 'group-1',
+        title: 'Plant Herb Garden 🌿',
+        description: 'Plant basil and mint for fresh tea.',
+        multiplier: 1.5,
+        createdBy: 'admin',
+        createdAt: new Date().toISOString(),
+        completedUserIds: [],
+      },
+    });
 
     render(
       <CommunityBulletinBoard
@@ -197,7 +212,19 @@ describe('CommunityBulletinBoard Component', () => {
 
   it('[REV-COZY-02] incorporates groupId into change detection ref to detect switching between groups with identical points', async () => {
     const user = userEvent.setup();
-    mockCreateGroupChallenge.mockResolvedValue({ success: true });
+    mockCreateGroupChallenge.mockResolvedValue({
+      success: true,
+      challenge: {
+        id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+        groupId: 'group-1',
+        title: 'Plant Herb Garden 🌿',
+        description: 'Plant basil and mint for fresh tea.',
+        multiplier: 1.5,
+        createdBy: 'admin',
+        createdAt: new Date().toISOString(),
+        completedUserIds: [],
+      },
+    });
 
     const { rerender } = render(
       <CommunityBulletinBoard
