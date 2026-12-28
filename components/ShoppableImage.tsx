@@ -4,6 +4,7 @@ import React, { useState, useCallback, useTransition } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ShoppingBag, X, ExternalLink, Sparkles } from 'lucide-react';
 import { deleteItemPin, trackPinOutboundClick, signalPinRestockInterest } from '@/app/actions/pinActions';
+import { sanitizeNextUrl } from '@/lib/env';
 import type { ItemPin } from '@/store/useCozyStore';
 
 // ---------------------------------------------------------------------------
@@ -187,7 +188,8 @@ function PinDot({ pin, isOwner, currentUserId, onDeleted }: PinDotProps) {
                         typeof window !== 'undefined'
                           ? `${window.location.pathname}${window.location.search}`
                           : '/feed';
-                      window.location.assign(`/login?next=${encodeURIComponent(nextPath)}`);
+                      const safeNext = sanitizeNextUrl(nextPath, '/feed');
+                      window.location.assign(`/login?next=${encodeURIComponent(safeNext)}`);
                       return;
                     }
                     setSignalState('saving');

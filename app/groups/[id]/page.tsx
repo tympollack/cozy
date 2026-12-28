@@ -71,9 +71,14 @@ export default async function GroupViewPage({ params }: GroupPageProps) {
     const supabase = await createServerClient();
     const {
       data: { user: authUser },
+      error: authError,
     } = await supabase.auth.getUser();
 
-    if (!authUser) {
+    if (authError) {
+      console.error('[GroupViewPage] Auth error:', authError.message);
+    }
+
+    if (authError || !authUser) {
       redirect('/login');
     }
     user = authUser;

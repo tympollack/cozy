@@ -19,6 +19,7 @@ interface CommunityBulletinBoardProps {
   groupPooledPoints?: number;
   isFuturistic?: boolean;
   isAdmin: boolean;
+  currentUserId?: string | null;
 }
 
 const THEME_UNLOCK_THRESHOLDS = [
@@ -92,12 +93,16 @@ export function CommunityBulletinBoard({
   groupPooledPoints,
   isFuturistic = false,
   isAdmin,
+  currentUserId = null,
 }: CommunityBulletinBoardProps) {
   const [challenges, setChallenges] = useState<GroupChallenge[]>(
-    DEFAULT_CHALLENGES.map((c) => ({ ...c, groupId, createdBy: 'admin' }))
+    DEFAULT_CHALLENGES.map((c) => ({ ...c, groupId, createdBy: 'admin', presetKey: c.id }))
   );
   const [pendingChallengeIds, setPendingChallengeIds] = useState<Set<string>>(new Set());
   const [completedIds, setCompletedIds] = useState<Set<string>>(new Set());
+  const [hasMoreChallenges, setHasMoreChallenges] = useState(false);
+  const [loadingMoreChallenges, setLoadingMoreChallenges] = useState(false);
+  const [challengeOffset, setChallengeOffset] = useState(0);
   const [challengeError, setChallengeError] = useState<string | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [newTitle, setNewTitle] = useState('');
@@ -131,9 +136,12 @@ export function CommunityBulletinBoard({
       };
 
       if (isGroupChanged) {
-        setChallenges(DEFAULT_CHALLENGES.map((c) => ({ ...c, groupId, createdBy: 'admin' })));
+        setChallenges(DEFAULT_CHALLENGES.map((c) => ({ ...c, groupId, createdBy: 'admin', presetKey: c.id })));
         setPendingChallengeIds(new Set());
         setCompletedIds(new Set());
+        setHasMoreChallenges(false);
+        setLoadingMoreChallenges(false);
+        setChallengeOffset(0);
         setChallengeError(null);
       }
 
@@ -168,10 +176,11 @@ export function CommunityBulletinBoard({
   useEffect(() => {
     let active = true;
     const targetGroupId = groupId;
-    getGroupChallenges(targetGroupId).then((saved) => {
-      if (!active || !Array.isArray(saved) || saved.length === 0) return;
-      const presetTitles = new Set(DEFAULT_CHALLENGES.map((d) => d.title));
-      const customSaved = saved.filter((c) => !presetTitles.has(c.title));
+    getGroupChallenges(targetGroupId, 0, 20).then((page) => {
+      if (!active || !page || !Array.isArray(page.challenges)) return;
+      const customSaved = page.challenges.filter((c) => !c.presetKey);
+      setChallengeOffset(customSaved.length);
+      setHasMoreChallenges(Boolean(page.hasMore));
       if (customSaved.length === 0) return;
       setChallenges((prev) => {
         const existingIds = new Set(customSaved.map((c) => c.id));
@@ -182,13 +191,36 @@ export function CommunityBulletinBoard({
     return () => { active = false; };
   }, [groupId]);
 
+  async function handleLoadOlderChallenges() {
+    if (loadingMoreChallenges || !hasMoreChallenges) return;
+    const targetGroupId = groupId;
+    setLoadingMoreChallenges(true);
+    try {
+      const page = await getGroupChallenges(targetGroupId, challengeOffset, 20);
+      if (currentGroupIdRef.current !== targetGroupId || !page || !Array.isArray(page.challenges)) return;
+      const customSaved = page.challenges.filter((c) => !c.presetKey);
+      setChallengeOffset((prev) => prev + customSaved.length);
+      setHasMoreChallenges(Boolean(page.hasMore));
+      if (customSaved.length > 0) {
+        setChallenges((prev) => {
+          const existingIds = new Set(prev.map((c) => c.id));
+          return [...prev, ...customSaved.filter((c) => !existingIds.has(c.id))];
+        });
+      }
+    } catch {
+      // Keep current list intact on pagination error
+    } finally {
+      if (currentGroupIdRef.current === targetGroupId) setLoadingMoreChallenges(false);
+    }
+  }
+
   function isActiveStoreGroup(targetGroupId: string): boolean {
     const activeId = useCozyStore.getState().groupId;
     return !activeId || activeId === targetGroupId;
   }
 
-  async function handleComplete(chId: string, mult: number) {
-    if (completedIds.has(chId) || pendingChallengeIds.has(chId)) return;
+  async function handleComplete(chId: string, mult: number, alreadyDone: boolean = false) {
+    if (alreadyDone || completedIds.has(chId) || pendingChallengeIds.has(chId)) return;
 
     const targetGroupId = groupId;
     const bonusGroupPts = Math.round(25 * mult);
@@ -576,89 +608,55 @@ export function CommunityBulletinBoard({
       {/* Challenges List */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
         {challenges.map((ch) => {
-          const isDone = completedIds.has(ch.id);
+          const isDone =
+            completedIds.has(ch.id) ||
+            (Boolean(currentUserId) && ch.completedUserIds.includes(currentUserId as string));
           const isSaving = pendingChallengeIds.has(ch.id);
           return (
             <motion.div
               key={ch.id}
               whileHover={{ y: -2 }}
-              className={`p-4 rounded-2xl border-2 flex flex-col justify-between relative shadow-sm ${
-                isFuturistic
-                  ? 'bg-[#0f1d36]/70'
-                  : 'bg-stone-50 dark:bg-stone-900'
-              }`}
-              style={{
-                borderColor: isDone
-                  ? '#22c55e'
-                  : isFuturistic
-                  ? 'rgba(0,220,255,0.25)'
-                  : 'rgba(217,119,54,0.28)',
-              }}
+              className={`p-4 rounded-2xl border-2 flex flex-col justify-between relative shadow-sm ${isFuturistic ? 'bg-[#0f1d36]/70' : 'bg-stone-50 dark:bg-stone-900'}`}
+              style={{ borderColor: isDone ? '#22c55e' : isFuturistic ? 'rgba(0,220,255,0.25)' : 'rgba(217,119,54,0.28)' }}
             >
-              {/* Pushpin visual icon */}
-              <div className="absolute top-2.5 right-3 opacity-40">
-                <Pin size={14} className="text-[--cozy-rust] -rotate-12" />
-              </div>
-
+              <div className="absolute top-2.5 right-3 opacity-40"><Pin size={14} className="text-[--cozy-rust] -rotate-12" /></div>
               <div>
                 <div className="flex items-center gap-2">
-                  <span
-                    className={`text-xs font-800 px-2 py-0.5 rounded-full border ${
-                      isFuturistic
-                        ? 'bg-cyan-500/10 text-cyan-300 border-cyan-400/30'
-                        : 'bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-700/50'
-                    }`}
-                  >
+                  <span className={`text-xs font-800 px-2 py-0.5 rounded-full border ${isFuturistic ? 'bg-cyan-500/10 text-cyan-300 border-cyan-400/30' : 'bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-700/50'}`}>
                     {ch.multiplier}x Multiplier
                   </span>
                 </div>
-                <h4
-                  className={`text-sm font-800 mt-2 leading-snug ${
-                    isFuturistic ? 'text-cyan-100' : 'text-stone-800 dark:text-stone-100'
-                  }`}
-                >
-                  {ch.title}
-                </h4>
-                <p
-                  className={`text-xs font-500 mt-1 leading-relaxed ${
-                    isFuturistic ? 'text-cyan-200/90' : 'text-stone-600 dark:text-stone-400'
-                  }`}
-                >
-                  {ch.description}
-                </p>
+                <h4 className={`text-sm font-800 mt-2 leading-snug ${isFuturistic ? 'text-cyan-100' : 'text-stone-800 dark:text-stone-100'}`}>{ch.title}</h4>
+                <p className={`text-xs font-500 mt-1 leading-relaxed ${isFuturistic ? 'text-cyan-200/90' : 'text-stone-600 dark:text-stone-400'}`}>{ch.description}</p>
               </div>
-
-              {/* Action / Completion Button */}
               <div className="pt-3 mt-3 border-t border-[--cozy-amber]/20 dark:border-stone-800 flex items-center justify-between">
                 <div className="flex items-center gap-1 text-[11px] font-700 text-stone-800 dark:text-stone-200">
-                  <Trophy size={13} className="text-[--cozy-gold]" />
-                  <span>+15 pts & Group Boost</span>
+                  <Trophy size={13} className="text-[--cozy-gold]" /><span>+15 pts & Group Boost</span>
                 </div>
-
                 <button
-                  onClick={() => handleComplete(ch.id, ch.multiplier)}
+                  onClick={() => handleComplete(ch.id, ch.multiplier, isDone)}
                   disabled={isDone || isSaving}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-800 transition-all ${
-                    isDone
-                      ? 'bg-green-100 dark:bg-green-950/60 text-green-800 dark:text-green-300 border border-green-300 dark:border-green-800 opacity-90 cursor-default'
-                      : 'bg-amber-500 hover:bg-amber-600 active:scale-95 text-stone-950 font-semibold shadow-sm'
-                  }`}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-800 transition-all ${isDone ? 'bg-green-100 dark:bg-green-950/60 text-green-800 dark:text-green-300 border border-green-300 dark:border-green-800 opacity-90 cursor-default' : 'bg-amber-500 hover:bg-amber-600 active:scale-95 text-stone-950 font-semibold shadow-sm'}`}
                 >
-                  {isDone ? (
-                    <>
-                      <CheckCircle2 size={14} className="text-green-700 dark:text-green-400" /> Completed
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles size={13} /> Complete Challenge
-                    </>
-                  )}
+                  {isDone ? (<><CheckCircle2 size={14} className="text-green-700 dark:text-green-400" /> Completed</>) : (<><Sparkles size={13} /> Complete Challenge</>)}
                 </button>
               </div>
             </motion.div>
           );
         })}
       </div>
+      {hasMoreChallenges && (
+        <div className="flex justify-center pt-1">
+          <button
+            type="button"
+            onClick={handleLoadOlderChallenges}
+            disabled={loadingMoreChallenges}
+            className="px-4 py-1.5 rounded-xl text-xs font-700 border border-amber-500/40 bg-amber-50 hover:bg-amber-100 dark:bg-stone-900 dark:hover:bg-stone-800 text-stone-800 dark:text-amber-200 disabled:opacity-60"
+          >
+            {loadingMoreChallenges ? 'Loading…' : 'Load older challenges'}
+          </button>
+        </div>
+      )}
 
       {/* Communal Garden Blooming Vine Ribbon (unlocked at 750 points) */}
       {currentGroupPts >= 750 && (
