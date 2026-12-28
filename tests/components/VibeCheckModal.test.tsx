@@ -67,7 +67,7 @@ describe('VibeCheckModal Contrast & Accessibility', () => {
     // Explainer subtext
     const subtext = screen.getByText(/Your status floating aura lets peers visually support you on the Village map/i);
     expect(subtext).toBeInTheDocument();
-    expect(subtext.className).toContain('text-stone-400');
+    expect(subtext.className).toContain('text-stone-300');
 
     // Explainer container surface
     const banner = headline.closest('div');
@@ -84,7 +84,7 @@ describe('VibeCheckModal Contrast & Accessibility', () => {
     expect(screen.getByText('NEED SOME WARMTH')).toBeInTheDocument();
 
     const goodHeader = screen.getByText('FEELING GOOD').closest('div');
-    expect(goodHeader?.className).toContain('text-stone-400');
+    expect(goodHeader?.className).toContain('text-stone-300');
     expect(goodHeader?.className).toContain('tracking-wider');
     expect(goodHeader?.className).toContain('uppercase');
   });
@@ -161,6 +161,22 @@ describe('VibeCheckModal Contrast & Accessibility', () => {
     expect(scrollContainer.className).toContain('overflow-y-auto');
     expect(scrollContainer.className).toContain('min-h-0');
     expect(scrollContainer.className).toContain('overscroll-contain');
+  });
+
+  it('preserves Quiet Mode when switching from foggy to raincloud', async () => {
+    const user = userEvent.setup();
+    useCozyStore.setState({ vibeStatus: 'foggy', lastVibeCheckDate: null });
+    render(<VibeCheckModal isOpen={true} onClose={vi.fn()} />);
+
+    const raincloudCard = screen.getByRole('button', { name: /Raincloud/i });
+    await user.click(raincloudCard);
+
+    expect(mockUpdateVibeStatus).toHaveBeenCalledWith(
+      'raincloud',
+      undefined,
+      expect.any(Number),
+      true
+    );
   });
 });
 

@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { createServerClient } from '@/lib/supabase';
 import { getPost } from '@/app/actions/profileActions';
+import { isCozyMockMode } from '@/lib/mock/cozyFixtures';
+import { getMockPostById } from '@/lib/mock/mockRuntime';
 import { PostDetail } from './PostDetail';
 
 interface Props {
@@ -19,6 +21,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function PostPage({ params }: Props) {
   const { id } = await params;
+
+  if (isCozyMockMode()) {
+    const mockPost = getMockPostById(id);
+    if (!mockPost) {
+      notFound();
+    }
+    return (
+      <div className="cozy-page-bg">
+        <PostDetail post={mockPost} currentUserId="mock-user-sunshine" />
+      </div>
+    );
+  }
 
   const supabase = await createServerClient();
   const { data: { user } } = await supabase.auth.getUser();

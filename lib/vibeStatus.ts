@@ -14,6 +14,48 @@ export interface VibeStatusMeta {
   supportSubtitle: string;
 }
 
+export const CANONICAL_VIBE_STATUSES = [
+  'sunshine',
+  'breezy',
+  'starlight',
+  'neutral',
+  'foggy',
+  'raincloud',
+] as const;
+
+export type CanonicalVibeStatus = (typeof CANONICAL_VIBE_STATUSES)[number];
+
+export const VALID_VIBE_STATUSES = [
+  'sunshine',
+  'sunny',
+  'breezy',
+  'breeze',
+  'starlight',
+  'neutral',
+  'foggy',
+  'raincloud',
+  'storm',
+] as const;
+
+export function normalizeVibeStatus(raw?: string | null): VibeStatus {
+  if (!raw) return 'neutral';
+  const lower = raw.toLowerCase();
+  if (lower === 'breeze') return 'breezy';
+  if (lower === 'sunny') return 'sunshine';
+  if (
+    lower === 'sunshine' ||
+    lower === 'breezy' ||
+    lower === 'starlight' ||
+    lower === 'neutral' ||
+    lower === 'foggy' ||
+    lower === 'raincloud' ||
+    lower === 'storm'
+  ) {
+    return lower;
+  }
+  return 'neutral';
+}
+
 export const VIBE_STATUS_META: Record<VibeStatus, VibeStatusMeta> = {
   sunshine: {
     emoji: '☀️',
@@ -22,13 +64,13 @@ export const VIBE_STATUS_META: Record<VibeStatus, VibeStatusMeta> = {
     supportSubtitle: 'Share positive energy & celebrate together',
   },
   breezy: {
-    emoji: '🍃',
+    emoji: '🌬️',
     label: 'Breezy',
     variant: 'breezy',
     supportSubtitle: 'Send breezy encouragement and light thoughts',
   },
   breeze: {
-    emoji: '🍃',
+    emoji: '🌬️',
     label: 'Breezy',
     variant: 'breezy',
     supportSubtitle: 'Send breezy encouragement and light thoughts',

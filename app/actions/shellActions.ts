@@ -2,7 +2,7 @@
 
 import { createServerClient } from '@/lib/supabase';
 import { revalidatePath } from 'next/cache';
-import { SHELL_DEFINITIONS, getActiveSlots } from '@/config/shellDefinitions';
+import { SHELL_DEFINITIONS } from '@/config/shellDefinitions';
 
 export interface ShellActionResult {
   success: boolean;
@@ -13,6 +13,13 @@ export interface RedeemTokenResult {
   success: boolean;
   newTier?: number;
   tokensRemaining?: number;
+  error?: string;
+}
+
+export interface UnlockSlotResult {
+  success: boolean;
+  unlockedSlots?: number;
+  expansionTokens?: number;
   error?: string;
 }
 
@@ -55,12 +62,17 @@ export async function updateUserShell(shellType: string, path?: string): Promise
   const targetShellDef = SHELL_DEFINITIONS[shellType] || SHELL_DEFINITIONS.default_dollhouse;
   const validSlotIds = targetShellDef.slots.map((s) => s.id);
 
-  const { data: userPosts } = await supabase
+  const { data: userPosts, error: postsErr } = await supabase
     .schema('cozy')
     .from('posts')
     .select('id, shell_slot')
     .eq('user_id', user.id)
     .not('shell_slot', 'is', null);
+
+  if (postsErr) {
+    console.error('[updateUserShell] Posts query error:', postsErr.message);
+    return { success: false, error: 'Failed to inspect assigned room slots.' };
+  }
 
   if (userPosts && userPosts.length > 0) {
     const invalidPostIds = userPosts
@@ -68,11 +80,16 @@ export async function updateUserShell(shellType: string, path?: string): Promise
       .map((p) => p.id);
 
     if (invalidPostIds.length > 0) {
-      await supabase
+      const { error: clearErr } = await supabase
         .schema('cozy')
         .from('posts')
         .update({ shell_slot: null })
         .in('id', invalidPostIds);
+
+      if (clearErr) {
+        console.error('[updateUserShell] Clear orphaned slots error:', clearErr.message);
+        return { success: false, error: 'Failed to clear incompatible room slots.' };
+      }
     }
   }
 
@@ -111,12 +128,17 @@ export async function assignPostToSlot(
 
   // 2. Fallback: Direct table updates
   // Clear existing occupant of slotId
-  await supabase
+  const { error: clearSlotErr } = await supabase
     .schema('cozy')
     .from('posts')
     .update({ shell_slot: null })
     .eq('user_id', user.id)
     .eq('shell_slot', slotId);
+
+  if (clearSlotErr) {
+    console.error('[assignPostToSlot] Clear occupant Error:', clearSlotErr.message);
+    return { success: false, error: 'Failed to clear existing nook occupant.' };
+  }
 
   // Assign slot to target post
   const { error: updateErr } = await supabase
@@ -239,5 +261,45 @@ export async function redeemExpansionToken(
     success: true,
     newTier: row.new_tier,
     tokensRemaining: row.tokens_remaining,
+  };
+}
+
+/**
+ * Atomically redeems 1 Expansion Token to unlock the next progressive room slot (max 4).
+ * Calls cozy.unlock_shell_slot RPC for row-locked atomic validation and mutation.
+ */
+export async function unlockShellSlot(path?: string): Promise<UnlockSlotResult> {
+  const supabase = await createServerClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    return { success: false, error: 'Authentication required.' };
+  }
+
+  const { data, error } = await supabase.schema('cozy').rpc('unlock_shell_slot', {
+    p_user_id: user.id,
+  });
+
+  if (error) {
+    console.error('[unlockShellSlot] RPC error:', error.message);
+    return { success: false, error: 'Failed to unlock room slot.' };
+  }
+
+  const row = Array.isArray(data) ? data[0] : data;
+
+  if (!row?.success) {
+    return {
+      success: false,
+      unlockedSlots: row?.unlocked_slots,
+      expansionTokens: row?.expansion_tokens,
+      error: row?.error_message || 'Unable to unlock room slot right now.',
+    };
+  }
+
+  revalidateShellPaths(path);
+  return {
+    success: true,
+    unlockedSlots: row.unlocked_slots,
+    expansionTokens: row.expansion_tokens,
   };
 }

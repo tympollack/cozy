@@ -7,8 +7,9 @@ import { createBrowserClient as createSSRBrowserClient } from '@supabase/ssr';
 import { isLocalDevelopment } from '@/lib/env';
 
 export function createBrowserClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const isMock = process.env.NEXT_PUBLIC_COZY_MOCK_MODE === 'true';
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || (isMock ? 'https://mock-cozy.local.supabase.co' : undefined);
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || (isMock ? 'mock-anon-key-not-a-secret' : undefined);
 
   if (!url || !key) {
     throw new Error(

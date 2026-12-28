@@ -4,10 +4,15 @@ import { checkDailyResetStatus, submitDailySpaceReset } from '@/app/actions/dail
 const mockGetUser = vi.fn();
 const mockRpc = vi.fn();
 const mockRecordTransaction = vi.fn();
+const mockScheduleHubBountyCompletion = vi.fn();
 
-// Mock Supabase & Ledger
+// Mock Supabase, Ledger & Hub Bounty Bridge
 vi.mock('@/app/actions/ledgerActions', () => ({
   recordPointTransaction: (...args: unknown[]) => mockRecordTransaction(...args),
+}));
+
+vi.mock('@/lib/services/hubBountyBridge', () => ({
+  scheduleHubBountyCompletion: (...args: unknown[]) => mockScheduleHubBountyCompletion(...args),
 }));
 
 let mockPostsTable: Array<Record<string, unknown>> = [];
@@ -16,6 +21,7 @@ let mockGroupsTable: Record<string, { pooled_points: number }> = {};
 let mockGroupMembersTable: Array<{ user_id: string; group_id: string }> = [];
 let mockTransactionsTable: Array<{ id: string; user_id: string; transaction_type: string; created_at?: string }> = [];
 let mockNotificationsTable: Array<{ id: string; user_id: string; type: string; is_read: boolean; metadata: any; created_at?: string }> = [];
+const mockServiceRpc = vi.fn();
 
 vi.mock('@/lib/supabase', () => ({
   createServerClient: async () => ({
@@ -28,6 +34,7 @@ vi.mock('@/lib/supabase', () => ({
   }),
   createServiceClient: () => ({
     schema: () => ({
+      rpc: (...args: unknown[]) => mockServiceRpc(...args),
       from: (tableName: string) => ({
         select: (cols: string) => ({
           eq: (col1: string, val1: unknown) => ({
@@ -143,6 +150,9 @@ describe('Daily Task & Habit Engine (dailyActions.ts)', () => {
     mockGroupMembersTable = [{ user_id: 'user-123', group_id: 'group-abc' }];
     mockTransactionsTable = [];
     mockRecordTransaction.mockResolvedValue(true);
+    mockScheduleHubBountyCompletion.mockReset();
+    mockServiceRpc.mockReset();
+    mockServiceRpc.mockResolvedValue({ data: [{ awarded: true, expansion_tokens: 1 }], error: null });
     mockRpc.mockResolvedValue({ data: { personal_points: 125, groups_updated: 1 }, error: null });
   });
 
@@ -287,6 +297,7 @@ describe('Daily Task & Habit Engine (dailyActions.ts)', () => {
           transactionType: 'daily_space_reset',
         })
       );
+      expect(mockScheduleHubBountyCompletion).not.toHaveBeenCalled();
     });
 
     it('awards +50 points for dual mode upload (Light & Dark) and updates balances', async () => {
@@ -311,6 +322,15 @@ describe('Daily Task & Habit Engine (dailyActions.ts)', () => {
           userId: 'user-123',
           amount: 50,
           transactionType: 'daily_space_reset',
+        })
+      );
+      expect(mockScheduleHubBountyCompletion).toHaveBeenCalledTimes(1);
+      expect(mockScheduleHubBountyCompletion).toHaveBeenCalledWith(
+        expect.objectContaining({
+          userId: 'user-123',
+          bountySlug: 'cozy-daily-dual-reset',
+          proofRef: 'post-dual',
+          idempotencyKey: expect.stringMatching(/^cozy-daily-dual-reset:user-123:\d{4}-\d{2}-\d{2}$/),
         })
       );
     });
@@ -382,6 +402,63 @@ describe('Daily Task & Habit Engine (dailyActions.ts)', () => {
       // But the evening task notification is still marked completed and read!
       expect(mockNotificationsTable[0].is_read).toBe(true);
       expect(mockNotificationsTable[0].metadata.status).toBe('completed');
+    });
+
+    it('reports expansionTokenError when award_expansion_token_idempotent fails without writing bogus pending ledger row', async () => {
+      mockGetUser.mockResolvedValue({ data: { user: { id: 'user-123' } }, error: null });
+      mockServiceRpc.mockResolvedValue({ data: null, error: { message: 'rpc offline' } });
+      mockPostsTable = [
+        {
+          id: 'post-dual-token-fail',
+          user_id: 'user-123',
+          light_img_url: 'https://r2.cozy.dev/light.webp',
+          dark_img_url: 'https://r2.cozy.dev/dark.webp',
+          created_at: new Date().toISOString(),
+        },
+      ];
+
+      const res = await submitDailySpaceReset('post-dual-token-fail');
+      expect(res.success).toBe(true);
+      expect(res.expansionTokenAwarded).toBe(false);
+      expect(res.expansionTokenError).toContain('rpc offline');
+      expect(mockRecordTransaction).not.toHaveBeenCalledWith(
+        expect.objectContaining({ transactionType: 'expansion_token_pending' })
+      );
+    });
+
+    it('awards idempotent dual rewards even when a single-photo reset already claimed base points today', async () => {
+      mockGetUser.mockResolvedValue({ data: { user: { id: 'user-123' } }, error: null });
+      mockTransactionsTable = [
+        {
+          id: 'tx-morning-single',
+          user_id: 'user-123',
+          transaction_type: 'daily_space_reset',
+          created_at: new Date().toISOString(),
+        },
+      ];
+      mockPostsTable = [
+        {
+          id: 'post-evening-dual',
+          user_id: 'user-123',
+          light_img_url: 'https://r2.cozy.dev/light.webp',
+          dark_img_url: 'https://r2.cozy.dev/dark.webp',
+          created_at: new Date().toISOString(),
+        },
+      ];
+
+      const res = await submitDailySpaceReset('post-evening-dual');
+      expect(res.success).toBe(false);
+      expect(res.isDualMode).toBe(true);
+      expect(res.expansionTokenAwarded).toBe(true);
+      expect(mockServiceRpc).toHaveBeenCalledWith(
+        'award_expansion_token_idempotent',
+        expect.objectContaining({
+          p_user_id: 'user-123',
+          p_idempotency_key: expect.stringMatching(/^daily_dual_reset:\d{4}-\d{2}-\d{2}$/),
+          p_amount: 1,
+        })
+      );
+      expect(mockScheduleHubBountyCompletion).toHaveBeenCalledTimes(1);
     });
   });
 });

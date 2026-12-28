@@ -75,6 +75,25 @@ describe('OnboardingSandbox Component (TASK-COZY-ONBOARD-SANDBOX)', () => {
     expect(screen.getByText(/Starter Demo Stickers \(2 placed\)/i)).toBeInTheDocument();
   });
 
+  it('places keyboard-triggered stickers centered inside the canvas at (50%, 50%)', () => {
+    render(<OnboardingSandbox />);
+
+    const canvas = screen.getByRole('button', { name: /Interactive corner canvas/i });
+    canvas.focus();
+    fireEvent.keyDown(canvas, { key: 'Enter' });
+
+    expect(screen.getByText(/Starter Demo Stickers \(2 placed\)/i)).toBeInTheDocument();
+    const placedCentered = Array.from(canvas.querySelectorAll('div')).find(
+      (el) => el.style.left === '50%' && el.style.top === '50%'
+    );
+    expect(placedCentered).toBeTruthy();
+
+    // Pressing Enter on the sticker Remove button must NOT bubble to place another sticker
+    const removeBtn = screen.getAllByRole('button', { name: /Remove/i })[0];
+    fireEvent.keyDown(removeBtn, { key: 'Enter' });
+    expect(screen.getByText(/Starter Demo Stickers \(2 placed\)/i)).toBeInTheDocument();
+  });
+
   it('awards 50 points and completes sandbox on claim button click', async () => {
     const user = userEvent.setup();
     const onCompleteMock = vi.fn();

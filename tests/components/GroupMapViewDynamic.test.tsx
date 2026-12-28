@@ -1,6 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { GroupMapView } from '@/components/GroupMapView';
 import type { GroupRow } from '@/app/actions/groupActions';
 import type { VillageMapTheme } from '@/config/villageMapThemes';
@@ -79,5 +80,31 @@ describe('GroupMapView Dynamic Plot Layouts', () => {
     // Plot 3 (Vacant): (10%, 42%)
     expect((plotContainers[2] as HTMLElement).style.left).toBe('10%');
     expect((plotContainers[2] as HTMLElement).style.top).toBe('42%');
+  });
+
+  it('renders Group Anchor with pooled points and milestone, Admin crown, + Invite marker, and raincloud comfort beacon', async () => {
+    const user = userEvent.setup();
+    const onSelectPeer = vi.fn();
+
+    render(
+      <GroupMapView
+        group={{ ...mockGroup, type: 'village', theme_id: 'mossy_hearth_village', pooled_points: 820 }}
+        members={[
+          mockMembers[0],
+          { ...mockMembers[1], vibe_status: 'raincloud' as const },
+        ]}
+        currentUserId="user_1"
+        onSelectPeer={onSelectPeer}
+      />
+    );
+
+    expect(screen.getByTestId('group-anchor')).toHaveTextContent('820 pts');
+    expect(screen.getByTestId('group-anchor-milestone')).toHaveTextContent('Blooming Garden');
+    expect(screen.getByTitle('Group Admin')).toBeInTheDocument();
+    expect(screen.getAllByText('Invite').length).toBeGreaterThan(0);
+
+    const beacon = screen.getByTestId('raincloud-comfort-beacon');
+    await user.click(beacon);
+    expect(onSelectPeer).toHaveBeenCalledWith('user_2', 'Cozy');
   });
 });

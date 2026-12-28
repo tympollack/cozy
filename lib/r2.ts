@@ -107,7 +107,7 @@ export async function uploadToR2(
       console.warn('[uploadToR2] Falling back to local disk storage in local dev environment.');
       return saveToLocalUploads(fileBuffer, key);
     }
-    throw new Error(`Failed to upload media to storage: ${(err as Error)?.message || 'Storage error'}`);
+    throw new Error(`Failed to upload media to storage: ${(err as Error)?.message || 'Storage error'}`, { cause: err });
   }
 }
 

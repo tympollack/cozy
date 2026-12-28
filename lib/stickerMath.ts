@@ -5,21 +5,25 @@
  * Kept in lib/ (not app/actions/) so it carries no 'use server' constraint.
  */
 
+export const STICKER_OPACITY_FLOOR = 0.2;
+export const DEFAULT_STICKER_DECAY_DAYS = 20;
+
 /**
  * Calculates the current CSS opacity of a sticker based on how much time
  * has passed since its last Re-Up.
  *
  * Formula: 1.0 - (daysSinceReup × decayRatePerDay)
- * Floor:   hard 0.20 — the "ghost sticker" threshold.
+ * Range:   clamped to [STICKER_OPACITY_FLOOR, 1.0]
  */
 export function calcStickerOpacity(
   lastReupAt: string,
-  decayRatePerDay: number
+  decayRatePerDay: number,
+  nowMs: number = Date.now()
 ): number {
   const msPerDay = 1000 * 60 * 60 * 24;
-  const daysSince = (Date.now() - new Date(lastReupAt).getTime()) / msPerDay;
+  const daysSince = (nowMs - new Date(lastReupAt).getTime()) / msPerDay;
   const raw = 1.0 - daysSince * decayRatePerDay;
-  return Math.max(raw, 0.2); // 20% floor — "ghost sticker"
+  return Math.min(1.0, Math.max(raw, STICKER_OPACITY_FLOOR));
 }
 
 /**

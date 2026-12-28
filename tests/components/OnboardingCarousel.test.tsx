@@ -86,4 +86,20 @@ describe('OnboardingCarousel Component (Phase 3 Single Corner)', () => {
     const { container } = render(<OnboardingCarousel />);
     expect(container.firstChild).toBeNull();
   });
+
+  it('uses high-contrast primary CTA text, accessible skip link, and stacked dot row for 320px/375px mobile layouts', () => {
+    render(<OnboardingCarousel />);
+    const progressGroup = screen.getByRole('group', { name: /Onboarding progress/i });
+    const ctaBtn = screen.getByRole('button', { name: /Pick My Corner/i });
+    const skipBtn = screen.getByRole('button', { name: /Skip intro/i });
+
+    expect(ctaBtn.className).toContain('text-stone-950');
+    expect(skipBtn.className).toContain('text-stone-600');
+    expect(progressGroup.parentElement?.className).toContain('flex-col');
+    expect(progressGroup.parentElement?.className).toContain('gap-3');
+    // Dots row precedes CTA button in vertical stack
+    expect(
+      progressGroup.compareDocumentPosition(ctaBtn) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
 });

@@ -1,5 +1,6 @@
 'use server';
 
+import { VALID_VIBE_STATUSES, normalizeVibeStatus } from '@/lib/vibeStatus';
 import { createServerClient, createServiceClient } from '@/lib/supabase';
 import { revalidatePath, revalidateTag } from 'next/cache';
 
@@ -139,30 +140,14 @@ export async function updateVibeStatus(
     return { success: false, groupPeers: [], error: 'Authentication required.' };
   }
 
-  const normalizedStatus =
-    status === 'breeze'
-      ? 'breezy'
-      : status === 'sunny'
-      ? 'sunshine'
-      : status;
-  const VALID_VIBE_STATUSES = [
-    'sunshine',
-    'sunny',
-    'breezy',
-    'breeze',
-    'starlight',
-    'neutral',
-    'foggy',
-    'raincloud',
-    'storm',
-  ];
-  if (!VALID_VIBE_STATUSES.includes(status)) {
+  if (!(VALID_VIBE_STATUSES as readonly string[]).includes(status)) {
     return {
       success: false,
       groupPeers: [],
       error: `Invalid vibe status '${status}'. Must be one of: sunshine, breezy, starlight, neutral, foggy, raincloud, storm.`,
     };
   }
+  const normalizedStatus = normalizeVibeStatus(status);
 
   const triggerConfig = VIBE_TRIGGER_CONFIG[normalizedStatus];
   const shouldTriggerWaterfall = Boolean(triggerConfig?.triggersWaterfall);
@@ -296,7 +281,7 @@ export async function updateVibeStatus(
           const { data: genData, error: genError } = await service.schema('cozy').rpc('process_notification_waterfall', {
             p_target_user_id: user.id,
             p_group_id: activeGroupId,
-            p_status: status,
+            p_status: normalizedStatus,
             p_severity: severityLevel,
             p_notify_anchor: shouldNotifyAnchor,
             p_quiet_mode: Boolean(quietMode),

@@ -57,7 +57,18 @@ export default async function UserProfileRoute({ params }: UsernamePageProps) {
   const currentUserId = currentUser?.id ?? null;
 
   // 3. Fetch profile data, peer status, and (for owners) pending cards — in parallel
-  const { posts, shellType, expansionTier, milestoneTokens, themesUnlocked, isOwner, vibeStatus, error } = await getUserProfileData(targetUserId);
+  const {
+    posts,
+    shellType,
+    expansionTier,
+    milestoneTokens,
+    unlockedSlots,
+    expansionTokens,
+    themesUnlocked,
+    isOwner,
+    vibeStatus,
+    error,
+  } = await getUserProfileData(targetUserId);
   const currentShellDef = getShellDefinition(shellType);
 
   const { getPeerStatus, getPendingCallingCards } = await import(
@@ -125,6 +136,8 @@ export default async function UserProfileRoute({ params }: UsernamePageProps) {
               initialShellType={shellType}
               initialExpansionTier={expansionTier}
               initialMilestoneTokens={milestoneTokens}
+              initialUnlockedSlots={unlockedSlots}
+              initialExpansionTokens={isOwner ? expansionTokens : 0}
               themesUnlocked={themesUnlocked}
               posts={posts}
               isOwner={isOwner}

@@ -326,11 +326,7 @@ export async function processImageFile(
         throw err;
       }
       // Check if the underlying file bytes cannot be read
-      try {
-        await file.slice(0, 64).arrayBuffer();
-      } catch (byteErr) {
-        throw byteErr;
-      }
+      await file.slice(0, 64).arrayBuffer();
       console.warn('[processImageFile] scrubAndCompressImage failed:', err);
     }
   }
@@ -359,34 +355,21 @@ export async function processImageFile(
       if (isCloudSyncError(err)) {
         throw err;
       }
-      try {
-        await file.slice(0, 64).arrayBuffer();
-      } catch (byteErr) {
-        throw byteErr;
-      }
+      await file.slice(0, 64).arrayBuffer();
       console.warn('[processImageFile] heic-to conversion failed, falling back to original file:', err);
     }
   }
 
   // If HEIC could not be converted on client, verify bytes are readable before passing through to server
   if (isHeic) {
-    try {
-      await file.slice(0, 64).arrayBuffer();
-    } catch (err) {
-      throw err;
-    }
+    await file.slice(0, 64).arrayBuffer();
     return file;
   }
 
   // 3. Binary EXIF scrub fallback: ensure zero GPS / camera serial data leaves browser
-  let buffer: ArrayBuffer;
-  try {
-    buffer = await file.arrayBuffer();
-  } catch (err) {
-    // If reading arrayBuffer fails, the file bytes are unreadable (e.g. cloud sync error or I/O failure).
-    // An unreadable file must explicitly fail so caller's error handling and camera rollback are triggered.
-    throw err;
-  }
+  // If reading arrayBuffer fails, the file bytes are unreadable (e.g. cloud sync error or I/O failure).
+  // An unreadable file must explicitly fail so caller error handling and camera rollback are triggered.
+  const buffer: ArrayBuffer = await file.arrayBuffer();
 
   try {
     const cleanBytes = stripExifFromJpegBytes(new Uint8Array(buffer));

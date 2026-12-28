@@ -6,6 +6,8 @@ import { uploadToR2, generateR2Key } from '@/lib/r2';
 import { optimizeServerImage } from '@/lib/imageServerUtils';
 import { encodeGeohash } from '@/lib/geohash';
 import { recordPointTransaction } from '@/app/actions/ledgerActions';
+import { isCozyMockMode } from '@/lib/mock/cozyFixtures';
+import { getMockFeedPosts } from '@/lib/mock/mockRuntime';
 import type { FeedPost } from '@/store/useCozyStore';
 
 // ---------------------------------------------------------------------------
@@ -20,6 +22,11 @@ export interface FeedPayload {
 export interface UploadPostResult {
   success: boolean;
   postId?: string;
+  dailyResetReward?: {
+    pointsAwarded?: number;
+    expansionTokenAwarded?: boolean;
+    expansionTokenError?: string;
+  };
   error?: string;
 }
 
@@ -35,6 +42,10 @@ export interface UploadPostResult {
  * `obfuscated_location_hash` is returned.
  */
 export async function getFeed(cursor?: string): Promise<FeedPayload> {
+  if (isCozyMockMode()) {
+    return { posts: getMockFeedPosts(), nextCursor: null };
+  }
+
   const supabase = await createServerClient();
 
   const { data: { user }, error: authError } = await supabase.auth.getUser();
@@ -149,15 +160,31 @@ export async function uploadPost(formData: FormData): Promise<UploadPostResult> 
       description: lightFile && darkFile ? 'Shared dual Light & Dark spaces (+50 pts)' : 'Shared a cozy space (+20 pts)',
     });
 
-    // Trigger daily space reset habit engine reward if applicable
+    // Trigger daily space reset habit engine reward if applicable (reward errors never fail the saved post)
+    let dailyResetReward: UploadPostResult['dailyResetReward'];
     try {
       const { submitDailySpaceReset } = await import('@/app/actions/dailyActions');
-      await submitDailySpaceReset(extractedPostId as string);
+      const resetRes = await submitDailySpaceReset(extractedPostId as string);
+      if (resetRes.success || resetRes.expansionTokenAwarded || resetRes.expansionTokenError) {
+        dailyResetReward = {
+          ...(resetRes.pointsAwarded !== undefined ? { pointsAwarded: resetRes.pointsAwarded } : {}),
+          ...(resetRes.expansionTokenAwarded !== undefined
+            ? { expansionTokenAwarded: resetRes.expansionTokenAwarded }
+            : {}),
+          ...(resetRes.expansionTokenError
+            ? { expansionTokenError: resetRes.expansionTokenError }
+            : {}),
+        };
+      }
     } catch (resetErr) {
       console.warn('[uploadPost] Daily space reset trigger note:', resetErr);
     }
 
-    return { success: true, postId: extractedPostId as string };
+    return {
+      success: true,
+      postId: extractedPostId as string,
+      ...(dailyResetReward ? { dailyResetReward } : {}),
+    };
   } catch (err) {
     console.error('[uploadPost] Upload error:', err);
     const msg = err instanceof Error ? err.message : 'Unknown error';

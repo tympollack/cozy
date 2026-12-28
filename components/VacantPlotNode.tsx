@@ -44,18 +44,18 @@ export function VacantPlotNode({ plotSize, isFuturistic, onClick }: VacantPlotNo
         aria-hidden
       />
 
-      {/* Discreet small + badge centered on the plot */}
+      {/* Discreet + Invite badge centered on the plot */}
       <div
-        className="absolute rounded-full flex items-center justify-center backdrop-blur-xs border shadow-xs transition-all duration-200 group-hover:scale-110"
+        className="absolute rounded-full flex items-center gap-0.5 px-2 py-0.5 backdrop-blur-xs border shadow-xs transition-all duration-200 group-hover:scale-105 text-[9px] font-bold whitespace-nowrap"
         style={{
-          width: bs,
-          height: bs,
+          minHeight: bs,
           background: badgeBg,
           borderColor: badgeBorder,
           color: badgeColor,
         }}
       >
-        <Plus size={Math.round(bs * 0.55)} strokeWidth={2.5} />
+        <Plus size={10} strokeWidth={2.5} />
+        <span>Invite</span>
       </div>
     </motion.div>
   );

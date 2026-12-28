@@ -1,0 +1,32 @@
+name: Security
+
+on:
+  push:
+    branches:
+      - main
+      - staging
+  pull_request:
+    branches:
+      - main
+      - staging
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+  security-events: write
+
+jobs:
+  baseline:
+    uses: tympollack/sunshade-packages/.github/workflows/security-baseline.yml@d16809f274c0538ffe0bba4af94fb98cdacae7fe
+    with:
+      node-version: '22'
+      install-command: 'npm ci'
+      build-command: 'npm run build:vercel'
+      scan-paths: '.next/static public'
+      run-env-audit: true
+      run-npm-audit: true
+      npm-audit-level: 'high'
+      npm-audit-advisory: true # tracked CVE backlog (next-pwa/sharp major + pending security-weekly group)
+      run-secret-scan: true
+      run-codeql: true

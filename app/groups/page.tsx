@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { createServerClient } from '@/lib/supabase';
 import { getMyGroups } from '@/app/actions/groupActions';
+import { isCozyMockMode } from '@/lib/mock/cozyFixtures';
+import { getMockGroups } from '@/lib/mock/mockRuntime';
 import { GroupsHubClient } from './GroupsHubClient';
 import { Users } from 'lucide-react';
 
@@ -11,16 +13,21 @@ export const metadata: Metadata = {
 };
 
 export default async function GroupsHubPage() {
-  const supabase = await createServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const mockMode = isCozyMockMode();
+  let myGroups = mockMode ? getMockGroups() : [];
 
-  if (!user) {
-    redirect('/login');
+  if (!mockMode) {
+    const supabase = await createServerClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      redirect('/login');
+    }
+
+    myGroups = await getMyGroups();
   }
-
-  const myGroups = await getMyGroups();
 
   return (
     <div className="cozy-page-bg px-4 py-8 pb-24">

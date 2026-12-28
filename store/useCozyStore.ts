@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
+import { normalizeVibeStatus } from '@/lib/vibeStatus';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -132,7 +133,7 @@ interface CozyState {
   groupId: string | null;
   /**
    * Emotional status for the Vibe Check mechanic.
-   * Mirrors the DB CHECK constraint: 'sunshine' | 'neutral' | 'raincloud'.
+   * Mirrors the DB CHECK constraint: 'sunshine' | 'breezy' | 'starlight' | 'neutral' | 'foggy' | 'raincloud' | 'storm' (plus legacy 'breeze').
    */
   vibeStatus: VibeStatus;
   /**
@@ -261,7 +262,7 @@ export const useCozyStore = create<CozyState>()(
       setGroupId: (id) => set({ groupId: id }),
       setVibeStatus: (status, stampDate = true) =>
         set({
-          vibeStatus: status,
+          vibeStatus: normalizeVibeStatus(status),
           ...(stampDate ? { lastVibeCheckDate: new Date().toISOString().slice(0, 10) } : {}),
         }),
       setLastVibeCheckDate: (date) => set({ lastVibeCheckDate: date }),
@@ -310,6 +311,11 @@ export const useCozyStore = create<CozyState>()(
       storage: createJSONStorage(() => localStorage),
       // Persist economy, onboarding, expansion, group, sound, and notification prefs.
       // Feed is intentionally excluded — it must re-fetch fresh on mount.
+      onRehydrateStorage: () => (state) => {
+        if (state) {
+          state.vibeStatus = normalizeVibeStatus(state.vibeStatus);
+        }
+      },
       partialize: (state) => ({
         points: state.points,
         hasSeenOnboarding: state.hasSeenOnboarding,

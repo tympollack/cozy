@@ -117,6 +117,17 @@ export function ProfileHeader({
                 )}
 
                 <Link
+                  href="/profile/pins"
+                  onClick={() => setIsMenuOpen(false)}
+                  className="flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-amber-100/70 dark:hover:bg-[#2d211b] transition-colors text-stone-800 dark:text-amber-100"
+                >
+                  <div className="flex items-center gap-2">
+                    <Sparkles size={14} className="text-amber-600 dark:text-amber-400" />
+                    <span>Shoppable Pins</span>
+                  </div>
+                </Link>
+
+                <Link
                   href="/camera"
                   onClick={() => setIsMenuOpen(false)}
                   className="flex items-center gap-2 px-2.5 py-2 rounded-xl hover:bg-amber-100/70 dark:hover:bg-[#2d211b] transition-colors text-stone-800 dark:text-amber-100"

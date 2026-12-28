@@ -13,6 +13,8 @@ import { calcStickerOpacity, calcReupCost } from '@/lib/stickerMath';
 import { useCozyStore } from '@/store/useCozyStore';
 import type { FeedPost, PostSticker } from '@/store/useCozyStore';
 import { sendPorchWarmth, type PorchItemType } from '@/app/actions/waterfallActions';
+import { sendCallingCard } from '@/app/actions/neighborActions';
+import { trackPinOutboundClick } from '@/app/actions/pinActions';
 import { getDefaultTimeMode, type CaptureMode } from '@/lib/photoTimeUtils';
 
 // ---------------------------------------------------------------------------
@@ -21,8 +23,9 @@ import { getDefaultTimeMode, type CaptureMode } from '@/lib/photoTimeUtils';
 
 interface PostCardProps {
   post: FeedPost;
-  onCheer: () => Promise<void>;
+  onCheer: () => Promise<boolean | void> | boolean | void;
   currentUserId?: string | null;
+  onAuthRequired?: () => void;
   style?: React.CSSProperties;
   className?: string;
 }
@@ -90,10 +93,12 @@ function StickerLayer({ sticker, postId }: { sticker: PostSticker; postId: strin
 // PostCard Layout Component
 // ---------------------------------------------------------------------------
 
-export function PostCard({ post, onCheer, currentUserId, style, className = '' }: PostCardProps) {
+export function PostCard({ post, onCheer, currentUserId, onAuthRequired, style, className = '' }: PostCardProps) {
   const [cheering, setCheering] = useState(false);
   const [cheered, setCheered] = useState(post.has_cheered);
   const [cheerCount, setCheerCount] = useState(post.cheer_count);
+  const [cardStatus, setCardStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+  const [cardError, setCardError] = useState<string | null>(null);
 
   const [showWarmthModal, setShowWarmthModal] = useState(false);
   const [warmthSentMsg, setWarmthSentMsg] = useState<string | null>(null);
@@ -133,7 +138,11 @@ export function PostCard({ post, onCheer, currentUserId, style, className = '' }
     setCheered(true);
     setCheerCount((c) => c + 1);
     try {
-      await onCheer();
+      const result = await onCheer();
+      if (result === false) {
+        setCheered(false);
+        setCheerCount((c) => c - 1);
+      }
     } catch {
       setCheered(false);
       setCheerCount((c) => c - 1);
@@ -239,6 +248,9 @@ export function PostCard({ post, onCheer, currentUserId, style, className = '' }
                     href={pin.url}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() => {
+                      void trackPinOutboundClick(pin.id);
+                    }}
                     className="mt-1 text-amber-400 font-mono font-bold hover:underline flex items-center gap-1"
                   >
                     Shop Item ↗
@@ -354,13 +366,42 @@ export function PostCard({ post, onCheer, currentUserId, style, className = '' }
 
             {/* Calling Card Button */}
             <button
-              onClick={() => alert('Calling card sent to mailbox!')}
-              className="flex min-w-9 min-h-9 items-center justify-center p-2 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-xs text-stone-300 transition-all active:scale-95 cursor-pointer"
-              title="Leave a Calling Card"
+              type="button"
+              disabled={cardStatus === 'sending' || cardStatus === 'sent' || currentUserId === post.user_id}
+              onClick={async () => {
+                if (!currentUserId) {
+                  onAuthRequired?.();
+                  return;
+                }
+                setCardError(null);
+                setCardStatus('sending');
+                const res = await sendCallingCard(post.user_id);
+                if (res.success) {
+                  setCardStatus('sent');
+                  if (typeof res.newPoints === 'number') {
+                    useCozyStore.getState().setPoints(res.newPoints);
+                  }
+                } else {
+                  setCardStatus('error');
+                  setCardError(res.error || 'Could not send Calling Card.');
+                }
+              }}
+              className="flex min-w-9 min-h-9 items-center justify-center p-2 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-xs text-stone-200 transition-all active:scale-95 cursor-pointer disabled:opacity-60"
+              title={
+                cardStatus === 'sent'
+                  ? 'Calling Card sent!'
+                  : cardError || 'Leave a Calling Card (5 pts)'
+              }
+              aria-label={cardStatus === 'sent' ? 'Calling Card sent' : 'Leave a Calling Card'}
             >
-              <Mail size={15} />
+              {cardStatus === 'sent' ? <Check size={15} className="text-emerald-300" /> : <Mail size={15} />}
             </button>
           </div>
+          {cardError && (
+            <p className="text-[11px] font-semibold text-amber-200 bg-black/50 px-2.5 py-1 rounded-lg">
+              {cardError}
+            </p>
+          )}
         </div>
       </div>
 
