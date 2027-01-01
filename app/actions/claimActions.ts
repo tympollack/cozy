@@ -56,7 +56,7 @@ export async function verifyProximity(postId: string, userLat: number, userLng: 
   return { success: true };
 }
 
-export async function submitInteriorProof(postId: string, imageUrl: string) {
+export async function submitInteriorProof(postId: string, _imageUrl: string) {
   if (!ENABLE_SPACE_CLAIMING) {
     return { success: false, error: 'Space claiming is temporarily deactivated.' };
   }

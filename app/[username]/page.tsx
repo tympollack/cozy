@@ -86,8 +86,6 @@ export default async function UserProfileRoute({ params }: UsernamePageProps) {
       : Promise.resolve([]),
   ]);
 
-  const isPeer = peerStatus === 'accepted';
-
   const slottedPosts = posts.filter((p) => isSlotInShell(p.shell_slot, currentShellDef));
   const unassignedPosts = posts.filter((p) => !isSlotInShell(p.shell_slot, currentShellDef));
 

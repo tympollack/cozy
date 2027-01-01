@@ -1,6 +1,6 @@
 'use server';
 
-import { createServerClient, createServiceClient } from '@/lib/supabase';
+import { createServerClient } from '@/lib/supabase';
 
 // ---------------------------------------------------------------------------
 // Types

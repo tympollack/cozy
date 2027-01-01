@@ -186,7 +186,9 @@ export async function joinGroup(inviteCode: string): Promise<GroupActionResult> 
 
   try {
     revalidateTag('groups', 'default');
-  } catch {}
+  } catch {
+    // cache tags are best-effort — revalidatePath below still runs
+  }
   revalidatePath('/groups');
   revalidatePath(`/groups/${group.id}`);
   return { success: true, groupId: group.id };

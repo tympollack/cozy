@@ -113,7 +113,9 @@ export async function createGroupChallenge(
   try {
     revalidateTag('challenges', 'default');
     revalidateTag('groups', 'default');
-  } catch {}
+  } catch {
+    // cache tags are best-effort — revalidatePath below still runs
+  }
   revalidatePath(`/groups/${groupId}`);
   return { success: true, challenge: savedChallenge };
 }
@@ -270,7 +272,9 @@ export async function completeGroupChallenge(
   try {
     revalidateTag('challenges', 'default');
     revalidateTag('groups', 'default');
-  } catch {}
+  } catch {
+    // cache tags are best-effort — revalidatePath below still runs
+  }
   revalidatePath(`/groups/${groupId}`);
 
   return {
