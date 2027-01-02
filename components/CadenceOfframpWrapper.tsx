@@ -12,6 +12,7 @@ import React, {
 import { ChapterEndCard, useCadenceSession } from '@digitalcanopy/cadence';
 import { Coffee, Sparkles, X } from 'lucide-react';
 import { useCozyStore } from '@/store/useCozyStore';
+import { ModalPortal } from '@/components/ModalPortal';
 
 export const DEFAULT_COZY_SWIPE_LIMIT = 20;
 export const DEFAULT_COZY_SESSION_DURATION_MS = 15 * 60 * 1000;
@@ -200,7 +201,7 @@ export function CadenceOfframpWrapper({
         {children}
       </div>
 
-      {isEndCardOpen && (
+      <ModalPortal isOpen={isEndCardOpen}>
         <div
           role="dialog"
           aria-modal="true"
@@ -260,7 +261,7 @@ export function CadenceOfframpWrapper({
             </ChapterEndCard>
           </div>
         </div>
-      )}
+      </ModalPortal>
     </CadenceContext.Provider>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { motion } from 'framer-motion';
-import { ModalShell } from '@digitalcanopy/ui';
+import { ModalShell } from '@digitalcanopy/ui/web';
 import {
   Shield,
   Crown,

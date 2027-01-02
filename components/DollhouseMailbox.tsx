@@ -10,6 +10,7 @@ import { getPrivateNotes, type PrivateSupportNote } from '@/app/actions/vibeActi
 import { useCozyStore } from '@/store/useCozyStore';
 import { playCozyChime, playPaperRustle, playWoodenClick } from '@/lib/audio/soundscape';
 import { CallingCardsTab } from './CallingCardsTab';
+import { ClientPortal, useBodyScrollLock } from '@/components/ModalPortal';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -347,6 +348,7 @@ export function DollhouseMailbox({
 }: DollhouseMailboxProps) {
   const pathname = usePathname();
   const [isModalOpen, setIsModalOpen] = useState(false);
+  useBodyScrollLock(isOwner && isModalOpen);
   const [activeTab, setActiveTab] = useState<'cards' | 'notes'>('cards');
   const [privateNotes, setPrivateNotes] = useState<PrivateSupportNote[]>([]);
   const [isPending, startTransition] = useTransition();
@@ -534,8 +536,9 @@ export function DollhouseMailbox({
       </div>
 
       {/* Owner Mailbox Modal */}
-      <AnimatePresence>
-        {isOwner && isModalOpen && (
+      <ClientPortal>
+        <AnimatePresence>
+          {isOwner && isModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/85 backdrop-blur-md">
             <motion.div
               ref={modalRef}
@@ -610,7 +613,7 @@ export function DollhouseMailbox({
               </div>
 
               {/* Cards / Porch Support List */}
-              <div className="p-4 space-y-2 max-h-72 overflow-y-auto">
+              <div className="p-4 space-y-2 max-h-72 overflow-y-auto overscroll-contain scrollbar-thin">
                 {activeTab === 'cards' ? (
                   <CallingCardsTab
                     cards={optimisticCards}
@@ -639,7 +642,8 @@ export function DollhouseMailbox({
             </motion.div>
           </div>
         )}
-      </AnimatePresence>
+        </AnimatePresence>
+      </ClientPortal>
     </>
   );
 }

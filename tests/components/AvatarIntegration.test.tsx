@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { invalidateUserAvatarCache, primeUserAvatarCache } from '@digitalcanopy/ui';
+import { invalidateUserAvatarCache, primeUserAvatarCache } from '@digitalcanopy/ui/web';
 import { FeedPostCard } from '@/components/FeedPostCard';
 import { ProfileHeader } from '@/app/profile/ProfileHeader';
 import { getAvatarStudioUrl } from '@/lib/env';

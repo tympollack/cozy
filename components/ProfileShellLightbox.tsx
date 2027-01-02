@@ -8,6 +8,7 @@ import { getOptimizedImageUrl } from '@/lib/cloudflare';
 import { getDefaultTimeMode, type CaptureMode } from '@/lib/photoTimeUtils';
 import type { ShellSlot } from '@/config/shellDefinitions';
 import type { UserPost } from '@/store/useCozyStore';
+import { ClientPortal, useBodyScrollLock } from '@/components/ModalPortal';
 
 export interface ProfileShellLightboxProps {
   expandedPost: { post: UserPost; slot: ShellSlot } | null;
@@ -215,18 +216,21 @@ export function ProfileShellLightbox({
   onClose,
   onUnassignPost,
 }: ProfileShellLightboxProps) {
+  useBodyScrollLock(Boolean(expandedPost));
   return (
-    <AnimatePresence>
-      {expandedPost && (
-        <ProfileShellLightboxContent
-          key={expandedPost.post.id}
-          expandedPost={expandedPost}
-          currentShellName={currentShellName}
-          isOwner={isOwner}
-          onClose={onClose}
-          onUnassignPost={onUnassignPost}
-        />
-      )}
-    </AnimatePresence>
+    <ClientPortal>
+      <AnimatePresence>
+        {expandedPost && (
+          <ProfileShellLightboxContent
+            key={expandedPost.post.id}
+            expandedPost={expandedPost}
+            currentShellName={currentShellName}
+            isOwner={isOwner}
+            onClose={onClose}
+            onUnassignPost={onUnassignPost}
+          />
+        )}
+      </AnimatePresence>
+    </ClientPortal>
   );
 }

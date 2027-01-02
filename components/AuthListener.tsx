@@ -6,7 +6,7 @@ import {
   configureAvatarClient,
   invalidateUserAvatarCache,
   type AvatarSupabaseClientLike,
-} from '@digitalcanopy/ui';
+} from '@digitalcanopy/ui/web';
 import { createBrowserClient } from '@/lib/supabase-browser';
 
 export function AuthListener() {

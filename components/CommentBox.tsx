@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { checkToxicity, submitComment } from '@/app/actions/commentActions';
 import { Loader2, AlertTriangle } from 'lucide-react';
 import { useModalBackButton } from '@/hooks/useModalBackButton';
+import { ModalPortal } from '@/components/ModalPortal';
 
 interface CommentBoxProps {
   postId: string;
@@ -79,7 +80,7 @@ export function CommentBox({ postId, onCommentAdded }: CommentBoxProps) {
         </button>
       </div>
 
-      {showWarningModal && (
+      <ModalPortal isOpen={showWarningModal}>
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 backdrop-blur-md bg-black/70">
           <div className="cozy-glass rounded-3xl p-6 md:p-8 max-w-md w-full shadow-2xl border border-amber-300/40 dark:border-amber-600/30 flex flex-col items-center text-center">
             <div className="w-16 h-16 bg-red-100 dark:bg-red-950/70 border border-red-200 dark:border-red-800/40 rounded-full flex items-center justify-center mb-6">
@@ -117,7 +118,7 @@ export function CommentBox({ postId, onCommentAdded }: CommentBoxProps) {
             </div>
           </div>
         </div>
-      )}
+      </ModalPortal>
     </div>
   );
 }

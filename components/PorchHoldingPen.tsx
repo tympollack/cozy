@@ -6,6 +6,7 @@ import { Sparkles, X, ShieldAlert, Heart } from 'lucide-react';
 import type { PorchItem } from '@/app/actions/waterfallActions';
 import { useModalBackButton } from '@/hooks/useModalBackButton';
 import { playCozyChime } from '@/lib/audio/cheerSound';
+import { ClientPortal, useBodyScrollLock } from '@/components/ModalPortal';
 
 interface PorchHoldingPenProps {
   items?: PorchItem[];
@@ -33,6 +34,7 @@ interface CheerParticle {
 
 export function PorchHoldingPen({ items = [], isOpenDefault = false }: PorchHoldingPenProps) {
   const [isOpen, setIsOpen] = useState(isOpenDefault);
+  useBodyScrollLock(isOpen);
   const [selectedItem, setSelectedItem] = useState<PorchItem | null>(null);
   const [burstParticles, setBurstParticles] = useState<CheerParticle[]>([]);
   const [cheeredItemIds, setCheeredItemIds] = useState<Set<string>>(new Set());
@@ -112,8 +114,9 @@ export function PorchHoldingPen({ items = [], isOpenDefault = false }: PorchHold
       </motion.div>
 
       {/* Porch Holding Pen Modal */}
-      <AnimatePresence>
-        {isOpen && (
+      <ClientPortal>
+        <AnimatePresence>
+          {isOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md">
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
@@ -279,7 +282,8 @@ export function PorchHoldingPen({ items = [], isOpenDefault = false }: PorchHold
             </motion.div>
           </div>
         )}
-      </AnimatePresence>
+        </AnimatePresence>
+      </ClientPortal>
     </>
   );
 }

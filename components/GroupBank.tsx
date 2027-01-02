@@ -8,6 +8,7 @@ import type { GroupRow } from '@/app/actions/groupActions';
 import { GROUP_TYPE_META } from '@/config/groupDefinitions';
 import { AnimatedCounter } from '@/components/AnimatedCounter';
 import { useModalBackButton } from '@/hooks/useModalBackButton';
+import { ClientPortal, useBodyScrollLock } from '@/components/ModalPortal';
 
 // ---------------------------------------------------------------------------
 // Tier unlock thresholds for cosmetic rewards
@@ -56,6 +57,7 @@ function ContributeModal({ groupId, isFuturistic, onClose, onSuccess }: Contribu
   const [error, setError] = useState<string | null>(null);
 
   useModalBackButton({ isOpen: true, onClose });
+  useBodyScrollLock(true);
 
   const QUICK_AMOUNTS = [5, 10, 25, 50, 100];
 
@@ -78,6 +80,7 @@ function ContributeModal({ groupId, isFuturistic, onClose, onSuccess }: Contribu
   const isInsufficient = typeof userPoints === 'number' && userPoints < amount;
 
   return (
+    <ClientPortal>
     <motion.div
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
       initial={{ opacity: 0 }}
@@ -220,6 +223,7 @@ function ContributeModal({ groupId, isFuturistic, onClose, onSuccess }: Contribu
         </button>
       </motion.div>
     </motion.div>
+    </ClientPortal>
   );
 }
 

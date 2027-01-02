@@ -10,6 +10,7 @@ import { reupSticker } from '@/app/actions/stickerActions';
 import { deletePost } from '@/app/actions/postActions';
 import { useCozyStore } from '@/store/useCozyStore';
 import type { UserPost, PostSticker } from '@/store/useCozyStore';
+import { ModalPortal } from '@/components/ModalPortal';
 
 // ---------------------------------------------------------------------------
 // StickerOverlay — mini sticker rendered on the thumbnail
@@ -237,7 +238,8 @@ export function ProfileGrid({
       </div>
 
       {/* Space Management Modal */}
-      {managedPost && (
+      <ModalPortal isOpen={Boolean(managedPost)}>
+        {managedPost && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="w-full max-w-sm rounded-[32px] p-6 bg-[#faf7f2] dark:bg-[#1c1613] text-stone-900 dark:text-amber-50 border border-amber-900/15 dark:border-amber-500/30 shadow-2xl space-y-5">
             {/* Modal Header */}
@@ -330,7 +332,8 @@ export function ProfileGrid({
             </div>
           </div>
         </div>
-      )}
+        )}
+      </ModalPortal>
     </>
   );
 }

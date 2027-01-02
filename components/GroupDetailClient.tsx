@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ChevronLeft, ChevronRight, Crown } from 'lucide-react';
 import { getVibeStatusMeta } from '@/lib/vibeStatus';
-import { AvatarChip } from '@digitalcanopy/ui';
+import { AvatarChip } from '@digitalcanopy/ui/web';
 import type { GroupRow, GroupMemberRow, MyGroupEntry } from '@/app/actions/groupActions';
 import { getGroupPageBundle } from '@/app/actions/groupActions';
 import type { GroupChallenge } from '@/lib/challengeDefaults';

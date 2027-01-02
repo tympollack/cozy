@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Coffee, Heart, Send, Sparkles, MessageSquareHeart } from 'lucide-react';
-import { BottomSheet } from '@digitalcanopy/ui';
+import { BottomSheet } from '@digitalcanopy/ui/web';
 import { sendPeerSupport } from '@/app/actions/vibeActions';
 import { useCozyStore } from '@/store/useCozyStore';
 import { ParticleBurst } from '@/components/ParticleBurst';
@@ -145,7 +145,7 @@ export function PeerSupportDrawer({
       className="border-amber-500/30 bg-stone-950/95 text-amber-50"
       backdropClassName="bg-black/40"
       headerClassName="border-amber-500/20 px-4 sm:px-6"
-      bodyClassName="relative px-4 py-4 sm:px-5 text-amber-50"
+      bodyClassName="relative px-4 py-4 sm:px-5 text-amber-50 overscroll-contain scrollbar-thin"
     >
       {showParticles && <ParticleBurst />}
 

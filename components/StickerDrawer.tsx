@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { X, Lock, Sparkles, Star } from 'lucide-react';
 import { useCozyStore } from '@/store/useCozyStore';
 import { useModalBackButton } from '@/hooks/useModalBackButton';
+import { useBodyScrollLock } from '@/components/ModalPortal';
 
 const emptySubscribe = () => () => {};
 function useIsClient() {
@@ -235,6 +236,7 @@ interface StickerDrawerProps {
 
 export function StickerDrawer({ isOpen, onClose, onSelect }: StickerDrawerProps) {
   const isClient = useIsClient();
+  useBodyScrollLock(isClient && isOpen);
   const points = useCozyStore((s) => s.points);
   const [tab, setTab] = useState<DrawerTab>('season');
 
@@ -327,7 +329,7 @@ export function StickerDrawer({ isOpen, onClose, onSelect }: StickerDrawerProps)
         </div>
 
         {/* Season 1 grid */}
-        <div className="flex-1 overflow-y-auto px-6 py-4 pb-8 space-y-4" style={{ maxHeight: '55dvh' }}>
+        <div className="flex-1 overflow-y-auto overscroll-contain scrollbar-thin px-6 py-4 pb-8 space-y-4" style={{ maxHeight: '55dvh' }}>
           <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
             {STICKER_CATALOG.map((item) => {
               const canAfford = points >= item.cost;

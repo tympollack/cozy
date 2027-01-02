@@ -4,8 +4,7 @@ import { useCallback, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Camera, Sun, Moon, Upload,
-  AlertCircle, MapPin, Loader, ArrowRight, Image as ImageIcon, Trash2, X, Sparkles,
+  Camera, Sun, Moon, Upload, AlertCircle, MapPin, Loader, ArrowRight, Image as ImageIcon, X, Sparkles,
   WifiOff, RefreshCw, ShieldCheck, Database
 } from 'lucide-react';
 import { CameraToggle } from './CameraToggle';
@@ -21,6 +20,7 @@ import {
   CLOUD_SYNC_ERROR_MESSAGE,
 } from '@/components/ImageUploader';
 import { PhotoUploadPreview } from '@/components/PhotoUploadPreview';
+import { ModalPortal } from '@/components/ModalPortal';
 
 type Mode = 'light' | 'dark';
 type SubmitState = 'idle' | 'uploading' | 'success' | 'error';
@@ -733,7 +733,7 @@ export default function CameraPage() {
       </div>
 
       {/* Choice Modal when tapping card body */}
-      {activePickerModalMode && (
+      <ModalPortal isOpen={Boolean(activePickerModalMode)}>
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
           <div className="w-full max-w-sm rounded-3xl p-6 cozy-glass border border-[--cozy-amber]/30 shadow-2xl space-y-4 animate-in fade-in slide-in-from-bottom-5">
             <div className="flex items-center justify-between">
@@ -773,7 +773,7 @@ export default function CameraPage() {
             </div>
           </div>
         </div>
-      )}
+      </ModalPortal>
     </div>
   );
 }

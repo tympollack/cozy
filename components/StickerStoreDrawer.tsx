@@ -5,7 +5,8 @@ import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Sparkles, Star, Lock, ShoppingBag, CheckCircle, AlertCircle, RefreshCw, Layers, Check, Gift, Heart } from 'lucide-react';
-import { Skeleton } from '@digitalcanopy/ui';
+import { Skeleton } from '@digitalcanopy/ui/web';
+import { useBodyScrollLock } from '@/components/ModalPortal';
 import { useCozyStore } from '@/store/useCozyStore';
 import { getStickerCatalog, purchaseSticker, type StoreSticker } from '@/app/actions/storeActions';
 import { ParticleBurst } from '@/components/ParticleBurst';
@@ -48,6 +49,7 @@ const TIER_LABELS: Record<number, { label: string; badgeClass: string; icon: str
 
 export function StickerStoreDrawer({ isOpen, onClose, onPurchased }: StickerStoreDrawerProps) {
   const isClient = useIsClient();
+  useBodyScrollLock(isClient && isOpen);
   const points = useCozyStore((s) => s.points);
   const setPoints = useCozyStore((s) => s.setPoints);
 
@@ -230,7 +232,7 @@ export function StickerStoreDrawer({ isOpen, onClose, onPurchased }: StickerStor
             </div>
 
             {/* Filter Tabs */}
-            <div className="flex items-center gap-1.5 px-6 py-3 border-b border-amber-900/10 dark:border-amber-500/20 overflow-x-auto no-scrollbar">
+            <div className="flex items-center gap-1.5 px-6 py-3 border-b border-amber-900/10 dark:border-amber-500/20 overflow-x-auto scrollbar-none">
               <button
                 onClick={() => { playWoodenClick(); setSelectedTier('all'); }}
                 className={`px-3.5 py-1.5 rounded-full text-xs font-800 transition-all cursor-pointer shrink-0 ${
@@ -316,7 +318,7 @@ export function StickerStoreDrawer({ isOpen, onClose, onPurchased }: StickerStor
             </AnimatePresence>
 
             {/* Catalog Grid */}
-            <div className="flex-1 overflow-y-auto p-6 space-y-4">
+            <div className="flex-1 overflow-y-auto overscroll-contain scrollbar-thin p-6 space-y-4">
               {loading ? (
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   {[...Array(6)].map((_, i) => (

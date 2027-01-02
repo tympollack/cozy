@@ -1,5 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
 @import "tailwindcss";
+@import "@digitalcanopy/ui/styles/scrollbar.css";
 @source "../node_modules/@digitalcanopy/ui/src";
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -253,12 +254,9 @@ body {
 }
 
 /* ─── Scrollbar ──────────────────────────────────────────────────────────── */
-::-webkit-scrollbar { width: 6px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb {
-  background: rgba(122, 79, 58, 0.25);
-  border-radius: 99px;
-}
+/* Unscoped global scrollbar rules removed; use scoped .scrollbar-thin /
+   .scrollbar-none from @digitalcanopy/ui/styles/scrollbar.css on opt-in
+   modal/drawer scroll containers. */
 
 /* ─── Grumpy Cloud — rain animation ─────────────────────────────────────── */
 

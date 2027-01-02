@@ -13,6 +13,7 @@ import {
   type GroupChallenge,
 } from '@/lib/challengeDefaults';
 import { useCozyStore } from '@/store/useCozyStore';
+import { ClientPortal, useBodyScrollLock } from '@/components/ModalPortal';
 
 interface CommunityBulletinBoardProps {
   groupId: string;
@@ -105,6 +106,7 @@ export function CommunityBulletinBoard({
   const [challengeOffset, setChallengeOffset] = useState(0);
   const [challengeError, setChallengeError] = useState<string | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  useBodyScrollLock(showCreateModal);
   const [newTitle, setNewTitle] = useState('');
   const [newDesc, setNewDesc] = useState('');
   const [newMult, setNewMult] = useState(1.5);
@@ -671,8 +673,9 @@ export function CommunityBulletinBoard({
       )}
 
       {/* Admin Pin Modal */}
-      <AnimatePresence>
-        {showCreateModal && (
+      <ClientPortal>
+        <AnimatePresence>
+          {showCreateModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/85 backdrop-blur-md">
             <motion.div
               initial={{ scale: 0.9, opacity: 0 }}
@@ -734,7 +737,8 @@ export function CommunityBulletinBoard({
             </motion.div>
           </div>
         )}
-      </AnimatePresence>
+        </AnimatePresence>
+      </ClientPortal>
     </div>
   );
 }
