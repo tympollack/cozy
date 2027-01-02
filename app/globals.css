@@ -253,6 +253,12 @@ body {
   background: rgba(232, 168, 124, 0.06);
 }
 
+/* Lock the app's primary <main> scroll container whenever @digitalcanopy/ui
+   modalManager applies an inline scroll lock on <body>. */
+body[style*="overflow: hidden"] [data-app-scroll-container] {
+  overflow-y: hidden;
+}
+
 /* ─── Scrollbar ──────────────────────────────────────────────────────────── */
 /* Unscoped global scrollbar rules removed; use scoped .scrollbar-thin /
    .scrollbar-none from @digitalcanopy/ui/styles/scrollbar.css on opt-in

@@ -240,8 +240,13 @@ export function ProfileGrid({
       {/* Space Management Modal */}
       <ModalPortal isOpen={Boolean(managedPost)}>
         {managedPost && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="w-full max-w-sm rounded-[32px] p-6 bg-[#faf7f2] dark:bg-[#1c1613] text-stone-900 dark:text-amber-50 border border-amber-900/15 dark:border-amber-500/30 shadow-2xl space-y-5">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Manage Space"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200"
+        >
+          <div className="w-full max-w-sm max-h-[85dvh] overflow-y-auto overscroll-contain scrollbar-thin rounded-[32px] p-6 bg-[#faf7f2] dark:bg-[#1c1613] text-stone-900 dark:text-amber-50 border border-amber-900/15 dark:border-amber-500/30 shadow-2xl space-y-5">
             {/* Modal Header */}
             <div className="flex items-center justify-between border-b border-amber-900/10 dark:border-amber-500/20 pb-3">
               <div>

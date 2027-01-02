@@ -82,7 +82,7 @@ export default function RootLayout({
             <CadenceOfframpWrapper>
               <AuthListener />
               <Navbar />
-              <main className="flex-1 min-h-0 flex flex-col relative overflow-y-auto w-full pt-14">{children}</main>
+              <main data-app-scroll-container className="flex-1 min-h-0 flex flex-col relative overflow-y-auto w-full pt-14">{children}</main>
               <OnboardingCarousel />
             </CadenceOfframpWrapper>
           </CozyTelemetryProvider>
