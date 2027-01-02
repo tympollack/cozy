@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Settings, Sparkles, Camera, Sliders, ExternalLink } from 'lucide-react';
-import { AvatarChip } from '@digitalcanopy/ui';
+import { AvatarChip } from '@digitalcanopy/ui/web';
 import { useModalBackButton } from '@/hooks/useModalBackButton';
 
 const PROFILE_AVATAR_HOOK_OPTIONS = { revalidateOnFocus: true } as const;

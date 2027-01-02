@@ -22,6 +22,9 @@
     "paths": {
       "@/*": ["./*"],
       "@digitalcanopy/ui": ["./node_modules/@digitalcanopy/ui/src/index.ts"],
+      "@digitalcanopy/ui/web": ["./node_modules/@digitalcanopy/ui/src/web.ts"],
+      "@digitalcanopy/ui/modal-manager": ["./node_modules/@digitalcanopy/ui/src/components/Modal/modalManager.ts"],
+      "@digitalcanopy/ui/tokens": ["./node_modules/@digitalcanopy/ui/src/tokens/index.ts"],
       "@digitalcanopy/ui/*": ["./node_modules/@digitalcanopy/ui/src/*"],
       "@digitalcanonpy/ui": ["./node_modules/@digitalcanonpy/ui/src/index.ts"],
       "@digitalcanonpy/ui/*": ["./node_modules/@digitalcanonpy/ui/src/*"]

@@ -33,6 +33,7 @@ import {
 } from '@/app/actions/shellActions';
 import type { UserPost } from '@/store/useCozyStore';
 import { useCozyStore } from '@/store/useCozyStore';
+import { ClientPortal, useBodyScrollLock } from '@/components/ModalPortal';
 import type { PeerStatus, PendingCard } from '@/app/actions/peerActions';
 import type { PorchItem } from '@/app/actions/waterfallActions';
 import { ITEM_EMOJIS } from './PorchHoldingPen';
@@ -91,6 +92,7 @@ export function ProfileShell({
   const [slotError, setSlotError] = useState<string | null>(null);
   const [isUnlockingSlot, setIsUnlockingSlot] = useState(false);
   const [selectedSlotForAssignment, setSelectedSlotForAssignment] = useState<ShellSlot | null>(null);
+  useBodyScrollLock(Boolean(selectedSlotForAssignment));
   const [expandedPost, setExpandedPost] = useState<{ post: UserPost; slot: ShellSlot } | null>(null);
   const [isThemeMenuOpen, setIsThemeMenuOpen] = useState(false);
   const [viewMode, setViewMode] = useState<'nooks' | 'dollhouse'>('nooks');
@@ -98,6 +100,7 @@ export function ProfileShell({
   const [unlockedTier, setUnlockedTier] = useState<number | null>(null); // celebration trigger
   const [porchCheerParticles, setPorchCheerParticles] = useState<Array<{ id: number; x: number; y: number; char: string }>>([]);
   const [selectedPorchGift, setSelectedPorchGift] = useState<PorchItem | null>(null);
+  useBodyScrollLock(Boolean(selectedPorchGift));
 
   function handlePorchGiftClick(gift: PorchItem) {
     playCozyChime();
@@ -479,8 +482,9 @@ export function ProfileShell({
         />
 
         {/* ── Assign Post Picker Modal ────────────────────────────────────── */}
-        <AnimatePresence>
-          {selectedSlotForAssignment && (
+        <ClientPortal>
+          <AnimatePresence>
+            {selectedSlotForAssignment && (
             <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
               <motion.div
                 initial={{ opacity: 0, scale: 0.95, y: 10 }}
@@ -510,7 +514,7 @@ export function ProfileShell({
                 </div>
 
                 {/* Unassigned Posts Grid */}
-                <div className="flex-1 overflow-y-auto py-4 space-y-3">
+                <div className="flex-1 overflow-y-auto overscroll-contain scrollbar-thin py-4 space-y-3">
                   {unassignedPosts.length === 0 ? (
                     <div className="text-center py-8 space-y-3">
                       <div className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-600/30 flex items-center justify-center mx-auto text-amber-700 dark:text-amber-400 shadow-xs">
@@ -605,11 +609,13 @@ export function ProfileShell({
               </motion.div>
             </div>
           )}
-        </AnimatePresence>
+          </AnimatePresence>
+        </ClientPortal>
 
         {/* Resting Porch Gift Warm Note Modal */}
-        <AnimatePresence>
-          {selectedPorchGift && (
+        <ClientPortal>
+          <AnimatePresence>
+            {selectedPorchGift && (
             <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/70 backdrop-blur-xs">
               <motion.div
                 initial={{ opacity: 0, scale: 0.9 }}
@@ -642,7 +648,8 @@ export function ProfileShell({
               </motion.div>
             </div>
           )}
-        </AnimatePresence>
+          </AnimatePresence>
+        </ClientPortal>
       </div>
     </>
   );

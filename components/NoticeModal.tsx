@@ -16,7 +16,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import Link from 'next/link';
-import { ModalShell } from '@digitalcanopy/ui';
+import { ModalShell } from '@digitalcanopy/ui/web';
 import type { CozyNotice } from '@/app/actions/notificationActions';
 import { acceptCallingCard, declineCallingCard } from '@/app/actions/peerActions';
 import { getOptimizedImageUrl } from '@/lib/cloudflare';
@@ -189,7 +189,7 @@ export function NoticeModal({
               </div>
 
             {/* Notice List */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-2.5 min-h-[220px]">
+            <div className="flex-1 overflow-y-auto overscroll-contain scrollbar-thin p-4 space-y-2.5 min-h-[220px]">
               {displayedNotices.length === 0 ? (
                 <div className="text-center py-12 space-y-2">
                   <div className="w-12 h-12 mx-auto rounded-2xl bg-amber-100 dark:bg-amber-950/40 flex items-center justify-center text-2xl">

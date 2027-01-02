@@ -4,7 +4,8 @@ import { useState, useCallback, useTransition, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { Heart, MapPin, RefreshCw, GripVertical, Coffee, Mail, Sparkles, X, Check, Sun, Moon } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { AvatarChip } from '@digitalcanopy/ui';
+import { AvatarChip } from '@digitalcanopy/ui/web';
+import { ModalPortal } from '@/components/ModalPortal';
 import { ParticleBurst } from './ParticleBurst';
 import { getOptimizedImageUrl } from '@/lib/cloudflare';
 import { GrumpyCloudOverlay } from '@/components/GrumpyCloudOverlay';
@@ -406,9 +407,9 @@ export function PostCard({ post, onCheer, currentUserId, onAuthRequired, style, 
       </div>
 
       {/* ── Send Warmth Modal ────────────────────────────────────────── */}
-      {showWarmthModal && (
+      <ModalPortal isOpen={showWarmthModal}>
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md">
-          <div className="w-full max-w-sm max-h-[85dvh] overflow-y-auto rounded-3xl p-5 sm:p-6 cozy-glass border border-amber-500/30 shadow-2xl space-y-4 text-center">
+          <div className="w-full max-w-sm max-h-[85dvh] overflow-y-auto overscroll-contain scrollbar-thin rounded-3xl p-5 sm:p-6 cozy-glass border border-amber-500/30 shadow-2xl space-y-4 text-center">
             <div className="flex items-center justify-between border-b border-amber-500/20 pb-2">
               <h3 className="text-sm font-800 text-[--cozy-bark]">Send Porch Warmth</h3>
               <button
@@ -462,7 +463,7 @@ export function PostCard({ post, onCheer, currentUserId, onAuthRequired, style, 
             )}
           </div>
         </div>
-      )}
+      </ModalPortal>
     </div>
   );
 }

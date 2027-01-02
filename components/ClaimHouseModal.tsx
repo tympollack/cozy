@@ -23,7 +23,7 @@ import {
   triggerPostcard,
 } from '@/app/actions/claimActions';
 import { joinGroup } from '@/app/actions/groupActions';
-import { ModalShell } from '@digitalcanopy/ui';
+import { ModalShell } from '@digitalcanopy/ui/web';
 import { useCozyStore } from '@/store/useCozyStore';
 import { useModalBackButton } from '@/hooks/useModalBackButton';
 

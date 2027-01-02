@@ -25,6 +25,7 @@ import { useRouter } from 'next/navigation';
 import type { CozyNotificationItem, NotificationType } from '@/app/actions/notificationActions';
 import { markNotificationAsRead, markAllNotificationsAsRead } from '@/app/actions/notificationActions';
 import { useModalBackButton } from '@/hooks/useModalBackButton';
+import { useBodyScrollLock } from '@/components/ModalPortal';
 
 export interface NotificationDrawerProps {
   isOpen: boolean;
@@ -122,6 +123,7 @@ export function NotificationDrawer({
   const isOpenRef = useRef(isOpen);
   isOpenRef.current = isOpen;
   useModalBackButton({ isOpen, onClose, skipHistoryBackRef });
+  useBodyScrollLock(isOpen);
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<TabType>('all');
   const [isPending, startTransition] = useTransition();
@@ -398,7 +400,7 @@ export function NotificationDrawer({
 
               {/* Filter Tabs */}
               <div
-                className="px-4 py-2 border-b border-amber-500/10 bg-stone-900/20 flex gap-1.5 overflow-x-auto no-scrollbar shrink-0 touch-pan-x"
+                className="px-4 py-2 border-b border-amber-500/10 bg-stone-900/20 flex gap-1.5 overflow-x-auto scrollbar-none shrink-0 touch-pan-x"
                 onPointerDownCapture={(e) => e.stopPropagation()}
               >
                 {(
@@ -448,7 +450,7 @@ export function NotificationDrawer({
               </div>
 
               {/* Notification Items List */}
-              <div className="flex-1 overflow-y-auto p-4 space-y-3">
+              <div className="flex-1 overflow-y-auto overscroll-contain scrollbar-thin p-4 space-y-3">
                 {filteredItems.length === 0 ? (
                   <div className="h-full min-h-[300px] flex flex-col items-center justify-center text-center p-6 space-y-3">
                     <div className="w-14 h-14 rounded-2xl bg-amber-500/5 border border-amber-500/15 flex items-center justify-center text-amber-400/60">

@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { Shield, Sparkles, Check, ShieldAlert } from 'lucide-react';
-import { ModalShell } from '@digitalcanopy/ui';
+import { ModalShell } from '@digitalcanopy/ui/web';
 import { setRaincloudCascade } from '@/app/actions/waterfallActions';
 import type { GroupPeer } from '@/app/actions/vibeActions';
 import { useModalBackButton } from '@/hooks/useModalBackButton';

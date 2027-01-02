@@ -10,6 +10,7 @@ import type { FeedPost } from '@/store/useCozyStore';
 import { Home, RefreshCw, Sparkles, X } from 'lucide-react';
 import { getPendingInviteToken, isValidInviteCode, normalizeInviteCode, storePendingInviteToken } from '@/lib/inviteCode';
 import { sanitizeNextUrl } from '@/lib/env';
+import { ModalPortal } from '@/components/ModalPortal';
 
 const GUEST_SWIPE_LIMIT = 10;
 const GUEST_SWIPE_STORAGE_KEY = 'cozy_guest_swipe_count';
@@ -344,7 +345,7 @@ export function FeedSwiper({
       </p>
 
       {/* Frosted-glass SSO modal triggered on swipe #11 or guest write actions */}
-      {showAuthModal && !isAuthenticated && (
+      <ModalPortal isOpen={showAuthModal && !isAuthenticated}>
         <div
           role="dialog"
           aria-modal="true"
@@ -379,7 +380,7 @@ export function FeedSwiper({
             </a>
           </div>
         </div>
-      )}
+      </ModalPortal>
     </div>
   );
 }

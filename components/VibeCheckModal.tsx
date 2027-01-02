@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles, Heart, BellOff, Bell } from 'lucide-react';
-import { Modal, SelectableTile } from '@digitalcanopy/ui';
+import { Modal, SelectableTile } from '@digitalcanopy/ui/web';
 import { useCozyStore, type VibeStatus } from '@/store/useCozyStore';
 import { updateVibeStatus } from '@/app/actions/vibeActions';
 import { createBrowserClient } from '@/lib/supabase-browser';
@@ -187,7 +187,7 @@ export function VibeCheckModal({ isOpen, onClose }: VibeCheckModalProps) {
       size="md"
       className="border-amber-500/30"
       headerClassName="border-amber-500/20"
-      bodyClassName="space-y-4"
+      bodyClassName="space-y-4 scrollbar-thin"
       testID="vibe-check-modal"
     >
       {/* Main prompt / Explainer banner */}

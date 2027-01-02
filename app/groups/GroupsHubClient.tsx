@@ -18,6 +18,7 @@ import { createGroup, joinGroup } from '@/app/actions/groupActions';
 import type { MyGroupEntry } from '@/app/actions/groupActions';
 import { GROUP_TYPE_META } from '@/config/groupDefinitions';
 import { useModalBackButton } from '@/hooks/useModalBackButton';
+import { ClientPortal, useBodyScrollLock } from '@/components/ModalPortal';
 
 const GROUP_TYPES = Object.entries(GROUP_TYPE_META).filter(
   ([type]) => ['household', 'building', 'neighborhood', 'village', 'town', 'city', 'island', 'space_station'].includes(type)
@@ -34,6 +35,7 @@ function CreateGroupModal({ onClose }: { onClose: () => void }) {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
+  useBodyScrollLock(true);
 
   function handleCreate() {
     if (!name.trim()) { setError('Please give your group a name.'); return; }
@@ -46,6 +48,7 @@ function CreateGroupModal({ onClose }: { onClose: () => void }) {
   }
 
   return (
+    <ClientPortal>
     <motion.div
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
@@ -124,6 +127,7 @@ function CreateGroupModal({ onClose }: { onClose: () => void }) {
         </button>
       </motion.div>
     </motion.div>
+    </ClientPortal>
   );
 }
 
@@ -133,6 +137,7 @@ function CreateGroupModal({ onClose }: { onClose: () => void }) {
 
 function JoinGroupModal({ onClose }: { onClose: () => void }) {
   useModalBackButton({ isOpen: true, onClose });
+  useBodyScrollLock(true);
   const [code, setCode] = useState('');
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -149,6 +154,7 @@ function JoinGroupModal({ onClose }: { onClose: () => void }) {
   }
 
   return (
+    <ClientPortal>
     <motion.div
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
@@ -198,6 +204,7 @@ function JoinGroupModal({ onClose }: { onClose: () => void }) {
         </button>
       </motion.div>
     </motion.div>
+    </ClientPortal>
   );
 }
 

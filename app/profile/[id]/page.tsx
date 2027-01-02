@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowLeft, Sparkles, Home } from 'lucide-react';
-import { AvatarChip } from '@digitalcanopy/ui';
+import { AvatarChip } from '@digitalcanopy/ui/web';
 import { createServerClient, createServiceClient } from '@/lib/supabase';
 import { getUserProfileData } from '@/app/actions/profileActions';
 import { getPeerStatus, getPendingCallingCards } from '@/app/actions/peerActions';

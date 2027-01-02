@@ -7,6 +7,8 @@ const sharedConfig = {
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './'),
+      '@digitalcanopy/ui/web': path.resolve(__dirname, './node_modules/@digitalcanopy/ui/src/web.ts'),
+      '@digitalcanopy/ui/modal-manager': path.resolve(__dirname, './node_modules/@digitalcanopy/ui/src/components/Modal/modalManager.ts'),
       '@digitalcanopy/ui/tokens': path.resolve(__dirname, './node_modules/@digitalcanopy/ui/src/tokens/index.ts'),
       '@digitalcanopy/ui': path.resolve(__dirname, './node_modules/@digitalcanopy/ui/src/index.ts'),
       '@digitalcanonpy/ui': path.resolve(__dirname, './node_modules/@digitalcanopy/ui/src/index.ts'),
